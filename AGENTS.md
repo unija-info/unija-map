@@ -23,7 +23,7 @@ Always confirm the active branch with `git status -sb` at session start. Never p
 
 - `node --check` on every `script.js` edit. No exceptions. Gate on `$LASTEXITCODE` — a trailing `; echo OK` masks failures in PowerShell.
 - Serve locally (`python -m http.server` — this box: `python`, `python3` is a dead Store stub) + fetch the page to prove it serves. Kill the server after.
-- In-app browser works via code mode (`tools.browser.*`: open/wait/console/evaluate/screenshot) — use it to see the map yourself; owner screenshots still outrank it for real-device issues. State what the owner should check (exact pins, exact gestures, exact console lines).
+- In-app browser works via code mode (`tools.browser.*`: open/wait/console/evaluate/screenshot) — use it to see the map yourself; owner screenshots still outrank it for real-device issues. State what the owner should check (exact pins, exact gestures, exact console lines). Evaluate scripts: no `\n` literals (mangled by the call layer — use `String.fromCharCode(10)`), no angle brackets (use textContent/indexOf assertions).
 - After verification-affecting edits (CSS/JS), bump the `?v=` cache-bust on the changed asset in `index.html` so phones can't run stale code.
 
 ## CSS + third-party-map-library rule (learned 2026-10-19, do not repeat)
@@ -47,6 +47,7 @@ Never set positioning properties (`position`, and by extension layout-affecting 
 - Prefer decisive console tests over code changes: one `map.resize()`, one `getLayer` check, one `getLngLat` triple answers more than three theory edits.
 - Log happy paths too (`[pins-html] mounted: N`) — silent success told us nothing for a full round once.
 - `?debug=1` (camera chip) and `?debugpage` (full state overlay) exist for exactly this — point the owner at them instead of guessing.
+- Desk-test GPS without walking: `?testcoordinate=lat,lng` fires one fake fix through the real gate (sister to `?testroute=1` for routes).
 - Headless harness: `node kgb/map/harness.debug.js` runs the real boot flow against a fake map (both load orderings). Kept deliberately — extend it before guessing at ordering bugs.
 - When a canvas primitive fails silently on a real device, reroute through a proven renderer (HTML markers) after one immediate-verify round (`!!getLayer` right after add + debug counters) — never spend rounds on layer surgery blind. Rotation-invariant markers dodge all pitch/bearing math.
 - CHANGELOG edits are append-only: re-read the section after every edit (replace-instead-of-append slipped twice).

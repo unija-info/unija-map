@@ -24,7 +24,7 @@ Peta interaktif untuk mencari **115 lokasi** di UniSZA Kampus Gong Badak — ter
 
 ## 3. Mencari Lokasi
 
-* Taip di kotak carian, contohnya: `perpustakaan`, `P1`, `surau`, `cafe` — nama lama juga boleh (contoh nama lama bangunan), dan hasil akan menunjukkan `Juga dikenali sebagai 'nama lama'`.
+* Taip di kotak carian, contohnya: `perpustakaan`, `P1`, `surau`, `cafe` — nama lama juga boleh (contoh nama lama bangunan), dan hasil akan menunjukkan `Juga dikenali sebagai 'nama lama'`. Carian juga menemui **jantina** (contoh `Perempuan` untuk blok asrama), **fakulti** — kod (`FSSG`) atau nama penuh (`Sains Sosial`) kedua-duanya boleh — dan **sub lokasi** (contoh `comaei` menemui U13 dengan baris `Sub lokasi di sini: Bendahari / Dewan Senat / CoMAE-i`, yang sepadan ditebalkan).
 * Jika tiada hasil (`Tiada hasil ditemui`), ada butang **📍 Cadang Lokasi** — buat masa ini butang paparan sahaja, borang cadangan akan disambungkan kemudian.
 * Hasil muncul serta-merta — tekan mana-mana hasil untuk terbang ke lokasi tersebut.
 * Setiap lokasi ada **lencana berwarna**: warna menunjukkan kategori (pentadbiran, akademik, kolej kediaman, cafe, sukan, kesihatan, ibadah dan lagi).
@@ -33,11 +33,12 @@ Peta interaktif untuk mencari **115 lokasi** di UniSZA Kampus Gong Badak — ter
 
 * Tekan mana-mana **nama kategori** dalam senarai untuk melihat semua lokasinya di peta.
 * Tekan kategori yang sama sekali lagi untuk kembali ke paparan semua lokasi.
+* Sesetengah kategori ada **baris cip kedua** di bawahnya — contohnya kategori fakulti menunjukkan cip `FBK`, `FSSG`, … dan surau menunjukkan `Lelaki`/`Perempuan`/`Campuran`. Tekan cip untuk menapis pin dan senarai (`3 daripada 17 lokasi`); tekan `Semua` untuk kembali. Baris ini hanya muncul bila kategori itu ada lebih daripada satu nilai — asrama akan menyertai sebaik sahaja jantina diisi.
 * Butang **"Salin Pautan Kategori"** menyalin pautan yang boleh dikongsi — sesiapa yang membukanya akan nampak kategori yang sama.
 
 ## 5. Maklumat Sesuatu Tempat
 
-* Tekan mana-mana pin di peta (atau nama dalam senarai) untuk melihat **kad maklumat**: gambar besar, diikuti nama, baris singkatan dan baris kategori (tekan kategori untuk menapis), dan info tambahan. Pin yang dipilih membesar sedikit dengan ring putih, dan **bangunannya bertukar hijau-teal** supaya senang kenal.
+* Tekan mana-mana pin di peta (atau nama dalam senarai) untuk melihat **kad maklumat**: gambar besar (sesetengah tempat ada beberapa gambar — leret ke tepi, titik dan `1/3` menunjukkan gambar semasa), diikuti nama, baris singkatan dan baris kategori (tekan kategori untuk menapis), dan info tambahan — termasuk baris **Jantina** (contoh blok asrama `Perempuan`) dan **Fakulti** (`FSSG — Fakulti Sains Sosial Gunaan`) bila berkenaan. Nombor telefon dalam info boleh terus ditekan untuk menelefon, e-mel untuk menghantar e-mel, pautan untuk dibuka. Bangunan dengan unit dalaman (contoh U13: CoMAE-i, Bendahari, Dewan Senat) menunjukkan **dropdown boleh kembang** — tekan untuk dedah alamat dan nombor unit tersebut. Pin yang dipilih membesar sedikit dengan ring putih, dan **bangunannya bertukar hijau-teal** supaya senang kenal.
 * Di komputer, tekan pin dahulu membuka **kad kecil bergambar** (nama + info ringkas) — tekan **Butiran** untuk kad penuh, atau **Arah** untuk terus membuka panel arah ke tempat itu.
 * Baris butang bulat di bawah gambar: **Arah** (buka panel arah ke sini), **Simpan** (tandai tempat — jadi emas, kekal walaupun tutup aplikasi), **Dekat** (5 tempat paling hampir berserta jarak), **Maps** (pilih aplikasi — Google Maps, Apple Maps atau Waze — pautan dibina dari koordinat pin, bukan lagi pautan tetap dalam helaian data) dan **Kongsi** (salin pautan terus ke tempat itu — kirim dalam WhatsApp dan penerima akan buka peta tepat di lokasi tersebut).
 * Ikon **★ Disimpan** di bar sisi kiri (dengan kiraan dalam tooltip) menapis peta kepada tempat simpanan anda sahaja — senarai kategori tidak terusik; senarai dan hasil carian menandakan tempat simpanan dengan ★ emas.
@@ -48,19 +49,19 @@ Peta interaktif untuk mencari **115 lokasi** di UniSZA Kampus Gong Badak — ter
 * Dalam kad maklumat, tekan butang bulat **"Arah"** — panel arah dibuka dengan destinasi = tempat itu; anda pilih sendiri titik mula (mana-mana lokasi, atau baris **Lokasi Saya (GPS)**).
 * Anda juga boleh membuka panel arah dari ikon **🧭 arah** dan memilih mana-mana dua tempat (lokasi kampus, tasik/padang, atau lokasi GPS anda) sebagai mula dan destinasi.
 * Pilih **🚶 jalan kaki atau 🚗 memandu** di bahagian atas panel — laluan dan anggaran masa mengikut pilihan (pilihan diingati untuk lawatan seterusnya).
-* Peta melukis **garisan biru** beserta jarak dan anggaran masa, dengan **titik-titik putih bergerak** menunjukkan arah perjalanan. Jika destinasi terletak jauh dari jalan (dalam bangunan/padang), titik-titik melengkung dari hujung jalan tepat ke pin. Nota: laluan adalah anggaran mengikut jalan yang tercatat dalam peta — jalan pintas kaki yang tiada dalam peta mungkin tidak diambil kira.
-* Jika laluan jalan kaki memusing jauh (contoh: peta belum ada lorong pejalan kaki yang wujud), panel menawarkan **Laluan terus** — garis lurus anggaran jarak — yang dipilih automatik, dengan butang **Ikut jalan** untuk kembali ke laluan peta. Pilihan ini hanya untuk jalan kaki, bukan memandu.
-* Jika laluan kami tidak memuaskan, panel arah ada baris **"Tidak berpuas hati? Buka di:"** — lompat ke Google Maps, Apple Maps atau Waze dengan kedua-dua titik mula dan destinasi dibawa bersama (Waze: destinasi sahaja).
+* Peta melukis **garisan biru** beserta jarak dan anggaran masa, dengan **titik-titik putih bergerak** menunjukkan arah perjalanan. Jika destinasi terletak jauh dari jalan (dalam bangunan/padang), titik-titik melengkung dari hujung jalan tepat ke pin. Nota: laluan sentiasa mengikut jalan yang tercatat dalam peta.
+* Jika laluan kami tidak memuaskan, panel arah ada baris **"Tidak berpuas hati? Buka di:"** — lompat ke Google Maps, Apple Maps atau Waze dengan kedua-dua titik mula dan destinasi dibawa bersama (Waze: destinasi sahaja). Jika mana-mana titik melebihi 1 km dari sempadan kampus, peta tidak mengira laluan dalam aplikasi — baris luar menjadi **"Laluan jauh — teruskan di:"** sebagai jalan utama.
 
 ## 7. Lokasi Saya (GPS)
 
 * Tekan butang **📍 bulat (my_location)** — di bar sisi kiri (komputer) atau melayang di atas senarai (telefon).
-* Benarkan akses lokasi sekali — titik biru menunjukkan kedudukan anda dan peta memfokus ke sana.
+* Benarkan akses lokasi sekali — titik biru menunjukkan kedudukan anda dan peta memfokus ke sana (hanya di dalam kampus; di luar kampus tiada titik biru — peta kekal di kampus).
 * Tekan lagi untuk mematikan. GPS tidak menjejaki anda di latar belakang — ia berhenti sebaik sahaja dimatikan.
 
 ## 8. Kongsi Dengan Tepat
 
-* Setiap paparan ada pautannya sendiri: semua lokasi, satu kategori (`?type=...`), atau satu tempat (`#nama-tempat`).
+* Setiap paparan ada pautannya sendiri: semua lokasi, satu kategori (`?type=...`), satu tempat (`#nama-tempat`) — atau satu unit dalam bangunan (`#nama-tempat/nama-unit`, contoh tempat U13 yang terus membuka dropdown CoMAE-i).
+* Gambar dalam info: tulis `![Keterangan](P4-2.png)` (nama fail sahaja — automatik dari folder gambar tempat itu) atau pautan penuh; dua gambar berturut-turut menjadi karusel leret, tekan mana-mana gambar untuk paparan penuh.
 * Kongsi pautan itu — penerima nampak **tepat apa yang anda nampak**.
 
 ## 9. Paparan Telefon vs Komputer

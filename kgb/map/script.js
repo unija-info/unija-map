@@ -57,12 +57,15 @@ const CONFIG_DEFAULTS = {
     base: { default: 'vector' },
     mask: { dimOutside: 0.45, dimColor: '#868c96', restrictPanning: true, panBuffer: 0.02, boundaryFillColor: '#1967d2', boundaryFillOpacity: 0.07 },
     detail: { footpaths: true, sports: true, sportColor: '#7fd08a', sportLine: '#ffffff', pathColor: '#a34d4d', pathOpacity: 0.5, sportOpacity: 0.85, sportLineOpacity: 0.9, trackColor: '#c26a5a', trackOpacity: 0.9 },
-    route: { loopSeconds: 14, dotSpacingM: 12, dotMax: 48, dotMaxSpeedMps: 20, shortcutRatio: 1.8, shortcutMaxM: 500, shortcutWalkMps: 1.4 },
+    route: { loopSeconds: 14, dotSpacingM: 12, dotMax: 48, dotMaxSpeedMps: 20, maxInAppM: 1000 },
     // solo: place names that tint ONLY their containing footprint (no flood).
     // For OSM ways the tiles merge into one feature (e.g. DABS + Perdana) —
     // geometry alone cannot split them, so a human lists them here.
     // soloPrefix: same, by place-name prefix (e.g. the whole Asrama Blok family).
     tint: { solo: [], soloPrefix: [] },
+    // faculty.names: Sheet `fakulti` short code -> full name. Sheet stores
+    // codes only; map shows code with full name alongside. Missing = raw code.
+    faculty: { names: {} },
 };
 const CONFIG = JSON.parse(JSON.stringify(CONFIG_DEFAULTS));
 
@@ -147,12 +150,18 @@ function applyAppConfig(json) {
         CONFIG.route.dotSpacingM = Math.min(200, Math.max(2, numOr(rt.dotSpacingM, CONFIG.route.dotSpacingM)));
         CONFIG.route.dotMax = Math.round(Math.min(200, Math.max(1, numOr(rt.dotMax, CONFIG.route.dotMax))));
         CONFIG.route.dotMaxSpeedMps = Math.min(200, Math.max(1, numOr(rt.dotMaxSpeedMps, CONFIG.route.dotMaxSpeedMps)));
-        CONFIG.route.shortcutRatio = Math.min(10, Math.max(1.1, numOr(rt.shortcutRatio, CONFIG.route.shortcutRatio)));
-        CONFIG.route.shortcutMaxM = Math.min(5000, Math.max(50, numOr(rt.shortcutMaxM, CONFIG.route.shortcutMaxM)));
-        CONFIG.route.shortcutWalkMps = Math.min(5, Math.max(0.5, numOr(rt.shortcutWalkMps, CONFIG.route.shortcutWalkMps)));
+        CONFIG.route.maxInAppM = Math.min(5000, Math.max(100, numOr(rt.maxInAppM, CONFIG.route.maxInAppM)));
         const tn = json.tint || {};
         if (Array.isArray(tn.solo) && tn.solo.every(s => typeof s === 'string')) CONFIG.tint.solo = tn.solo.slice();
         if (Array.isArray(tn.soloPrefix) && tn.soloPrefix.every(s => typeof s === 'string')) CONFIG.tint.soloPrefix = tn.soloPrefix.slice();
+        const fc = json.faculty || {};
+        if (fc.names && typeof fc.names === 'object' && !Array.isArray(fc.names)) {
+            const clean = {};
+            Object.keys(fc.names).forEach(k => {
+                if (typeof fc.names[k] === 'string' && fc.names[k].trim()) clean[String(k).trim().toUpperCase()] = fc.names[k].trim();
+            });
+            CONFIG.faculty.names = clean;
+        }
         const root = document.documentElement.style;
         root.setProperty('--pin-stem-height', `${CONFIG.pins.stem.heightPx}px`);
         root.setProperty('--pin-badge-px', `${CONFIG.pins.badgePx}px`);
@@ -176,7 +185,8 @@ function loadAppConfig() {
 // ===== STATE =====
 let map;
 let mapData = [];
-let currentActiveCategory = null;
+let currentActiveCategory = null;       // DESIRED_ORDER entry, SAVED_FILTER, or null
+let currentSubFilter = null;          // { kind:'gender'|'fakulti', value:string } | null — chips under the pills
 let currentSelectedLocationId = null;
 let currentInfoOverlayLocationId = null;
 let currentOverlaySource = null; // null | 'category'
@@ -198,7 +208,8 @@ let maskLastError = null;        // last ensureMaskLayers error string (debug)
 let maskPollTries = 0;           // mask poller attempts (debug)
 let maskPollError = null;        // last mask poller error string (debug)
 let routeGeoJSON = null;         // active route geometry cached for re-add after setStyle
-let currentUserLocation = null;        // {lat, lng, accuracy}
+let currentUserLocation = null;        // {lat, lng, accuracy} — set ONLY while inside campus
+let userWasOutsideCampus = false;    // last GPS fix was outside → toast once per excursion
 let userLocationMarker = null;         // L.marker (blue dot)
 let userLocationAccuracyCircle = null; // L.circle
 let userLocationWatchId = null;        // navigator.geolocation.watchPosition handle
@@ -209,8 +220,7 @@ let directionsStart = null;            // { type:'location'|'maplabel'|'gps', id
 let directionsEnd = null;              // same shape
 let directionsActiveField = null;      // 'start' | 'end' | null — which field the shared dropdown feeds
 let directionsTravelMode = 'walk';     // 'walk' | 'drive' — persisted in localStorage
-// Shortcut fallback (walk only): { osrm: {geo,path,result}, direct: {...}, active } or null.
-let routeShortcut = null;
+let directionsTooFar = false;          // last computed pair exceeded maxInAppM from boundary
 try { if (localStorage.getItem('kgbMapTravelMode') === 'drive') directionsTravelMode = 'drive'; } catch (e) { }
 let directionsStartMarker = null;      // L.marker pin for the chosen start point
 let directionsEndMarker = null;        // L.marker pin for the chosen end point
@@ -849,7 +859,7 @@ function showPinPopup(locationId, mode) {
         // name + subtitle, Butiran (info overlay) + Arah (in-app Directions).
         const folder = CATEGORY_SLUG[loc.locationType] ?? 'lain';
         const imgBase = `https://raw.githubusercontent.com/unija-info/unija-map/main/kgb/data/kgb-map/images/${folder}/${loc.number}`;
-        const sub = (loc.details && loc.details.trim()) ? loc.details : (loc.locationType || '');
+        const sub = escapeHtml(detailSnippet(loc) || (loc.locationType || ''));
         const arahHtml = loc.coords
             ? `<button class="popup-btn-light" data-location-id="${loc.id}">Arah</button>`
             : '';
@@ -990,6 +1000,101 @@ function updateCategoryPills() {
     });
     syncSavedButton();
     syncRailState();
+    renderSubPills();
+}
+
+// ===== PHASE-2 SUB-FILTERS (gender / fakulti chips under the pills) =====
+// Data-driven: chips appear for the active category only when it holds 2+
+// distinct non-blank values. Blanks never get a chip and are hidden while
+// a sub-filter is active — so KOLEJ shows nothing until genders are filled.
+function subFilterGroups(categoryName) {
+    const groups = { gender: [], fakulti: [] };
+    if (!categoryName) return groups;
+    const seenG = {}, seenF = {};
+    mapData.forEach(loc => {
+        if (loc.locationType !== categoryName) return;
+        const g = (loc.gender || '').trim();
+        if (g && !seenG[g]) { seenG[g] = 1; groups.gender.push(g); }
+        const f = (loc.fakulti || '').trim().toUpperCase();
+        if (f && !seenF[f]) { seenF[f] = 1; groups.fakulti.push(f); }
+    });
+    groups.gender.sort();
+    groups.fakulti.sort();
+    return groups;
+}
+
+function subFilterPasses(loc) {
+    if (!currentSubFilter) return true;
+    if (currentSubFilter.kind === 'gender') {
+        return (loc.gender || '').trim() === currentSubFilter.value;
+    }
+    return (loc.fakulti || '').trim().toUpperCase() === currentSubFilter.value;
+}
+
+function categoryLocsFiltered(categoryName, withCoords) {
+    return mapData.filter(loc => {
+        if (loc.locationType !== categoryName) return false;
+        if (withCoords && !loc.coords) return false;
+        return subFilterPasses(loc);
+    });
+}
+
+function renderSubPills() {
+    const wrap = document.getElementById('sub-pills');
+    if (!wrap) return;
+    const groups = subFilterGroups(currentActiveCategory);
+    const show = !!currentActiveCategory && (groups.gender.length > 1 || groups.fakulti.length > 1);
+    if (!show) {
+        currentSubFilter = null;
+        wrap.innerHTML = '';
+        wrap.classList.remove('visible');
+        return;
+    }
+    // Drop a sub-filter whose kind has no chips (e.g. data changed).
+    if (currentSubFilter) {
+        const pool = currentSubFilter.kind === 'gender' ? groups.gender : groups.fakulti;
+        if (pool.indexOf(currentSubFilter.value) === -1) currentSubFilter = null;
+    }
+    wrap.innerHTML = '';
+    const mk = (kind, value, label, title) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        const isActive = value === null ? !currentSubFilter : (currentSubFilter && currentSubFilter.kind === kind && currentSubFilter.value === value);
+        b.className = 'sub-pill' + (isActive ? ' active' : '');
+        b.textContent = label;
+        if (title) b.title = title;
+        b.setAttribute('aria-label', title || label);
+        b.addEventListener('click', () => selectSubFilter(kind, value));
+        wrap.appendChild(b);
+    };
+    // Gender chips first, then faculty chips (same scroll row as pills).
+    if (groups.gender.length > 1) {
+        mk('gender', null, 'Semua', 'Semua jantina');
+        groups.gender.forEach(g => mk('gender', g, g, 'Jantina: ' + g));
+    }
+    if (groups.fakulti.length > 1) {
+        mk('fakulti', null, 'Semua', 'Semua fakulti');
+        groups.fakulti.forEach(f => mk('fakulti', f, f, facultyLabel(f)));
+    }
+    wrap.classList.add('visible');
+}
+
+function selectSubFilter(kind, value) {
+    currentSubFilter = value === null ? null : { kind, value };
+    renderSubPills();
+    clearMarkers();
+    const locs = categoryLocsFiltered(currentActiveCategory, true);
+    rebuildPinMarkers(locs);
+    showCategoryOverlay(currentActiveCategory);
+    const coords = locs.map(loc => loc.coords);
+    if (coords.length > 0) {
+        if (window.innerWidth <= 768) {
+            const bottomPad = Math.round(window.innerHeight * 0.5) + 20;
+            fitCoordsToMap(coords, { paddingTopLeft: [40, 60], paddingBottomRight: [40, bottomPad], maxZoom: 18, duration: 800 });
+        } else {
+            fitCoordsToMap(coords, { padding: getMapPadding(), maxZoom: 18, duration: 800 });
+        }
+    }
 }
 
 // Rail Tier-1 highlight: which panel is open (single sync point).
@@ -1170,11 +1275,15 @@ function processData(rawData) {
     let idx = 0;
     return rawData
         .filter(item => item.number && item.number.trim() && item.place && item.place.trim())
-        .map(item => ({
-            ...item,
-            id: idx++,
-            coords: parseCoords(item.googleMapLink),
-        }));
+        .map(item => {
+            const loc = {
+                ...item,
+                id: idx++,
+                coords: parseCoords(item.googleMapLink),
+            };
+            loc._sections = parseDetailSections(item.details);
+            return loc;
+        });
 }
 
 // (removed: HTML markers replaced by canvas pin engine above)
@@ -1251,6 +1360,13 @@ function renderGroupedList() {
                 sf.textContent = ' (' + loc.shortForm + ')';
                 namePart.appendChild(sf);
             }
+            if (loc._sections && loc._sections.sections.length) {
+                const badge = document.createElement('span');
+                badge.className = 'location-subloc-badge';
+                badge.textContent = ` · ${loc._sections.sections.length} sub lokasi`;
+                badge.title = loc._sections.sections.map(s => s.title).join(', ');
+                namePart.appendChild(badge);
+            }
 
             btn.appendChild(badge);
             btn.appendChild(namePart);
@@ -1326,6 +1442,7 @@ function showAllLocations(animate = true, updateUrl = true) {
     document.querySelector('.stop-category-overlay')?.remove();
     currentOverlaySource = null;
     currentActiveCategory = null;
+    currentSubFilter = null;
     currentSelectedLocationId = null;
     document.querySelectorAll('.stop-header').forEach(h => h.classList.remove('category-active'));
     updateCategoryPills();
@@ -1358,6 +1475,7 @@ function filterByCategory(categoryName) {
     // Toggle: clicking same category again resets to show all
     if (currentActiveCategory === categoryName) {
         currentActiveCategory = null;
+        currentSubFilter = null;
         document.querySelectorAll('.stop-header').forEach(h => h.classList.remove('category-active'));
         updateCategoryPills();
         showAllLocations();
@@ -1365,6 +1483,7 @@ function filterByCategory(categoryName) {
     }
 
     currentActiveCategory = categoryName;
+    currentSubFilter = null;
     currentSelectedLocationId = null;
     updateURL({ type: categoryName });
 
@@ -1380,7 +1499,7 @@ function filterByCategory(categoryName) {
     updateCategoryPills();
 
     clearMarkers();
-    const catLocs = mapData.filter(loc => loc.locationType === categoryName && loc.coords);
+    const catLocs = categoryLocsFiltered(categoryName, true);
     rebuildPinMarkers(catLocs);
     const coords = catLocs.map(loc => loc.coords);
 
@@ -1411,6 +1530,7 @@ function applySavedFilter() {
     const ids = getSavedIds();
     if (!ids.length) { showToast('Tiada lokasi disimpan lagi — tekan Simpan pada mana-mana kad'); return; }
     currentActiveCategory = SAVED_FILTER;
+    currentSubFilter = null;
     currentSelectedLocationId = null;
     updateURL();
     document.querySelectorAll('.stop-header').forEach(h => h.classList.remove('category-active'));
@@ -1435,6 +1555,8 @@ function filterByLocation(location) {
 
     currentSelectedLocationId = location.id;
     currentActiveCategory = null;
+    currentSubFilter = null;
+    renderSubPills();
     document.querySelectorAll('.stop-header').forEach(h => h.classList.remove('category-active'));
 
     rebuildPinMarkers([location], true);
@@ -1450,6 +1572,8 @@ function showLocationOnMap(location) {
 
     currentSelectedLocationId = location.id;
     currentActiveCategory = null;
+    currentSubFilter = null;
+    renderSubPills();
     document.querySelectorAll('.stop-header').forEach(h => h.classList.remove('category-active'));
 
     rebuildPinMarkers([location], true);
@@ -1524,6 +1648,139 @@ function toggleExternalMapsMenu(btn, loc) {
 
 // ===== INFO OVERLAY =====
 
+// Multi-photo gallery (auto by filename, zero Sheet work): cover is
+// images/<folder>/<NUMBER>.jpg (png/webp fallback as today); extras are
+// <NUMBER>-2, -3, -4 probed in order, stopping at the first all-missing
+// number. Popup keeps the single cover; the info card upgrades to a swipe
+// gallery (dots + 1/N counter) only when extras actually resolve.
+const MAX_EXTRA_PHOTOS = 3;
+function photoBaseFor(loc) {
+    const folder = CATEGORY_SLUG[loc.locationType] ?? 'lain';
+    return `https://raw.githubusercontent.com/unija-info/unija-map/main/kgb/data/kgb-map/images/${folder}/${loc.number}`;
+}
+// Resolve one photo stem trying jpg → png → webp. Resolves URL or ''.
+function resolvePhoto(stem) {
+    const exts = ['.jpg', '.png', '.webp'];
+    return new Promise((resolve) => {
+        let i = 0;
+        const img = new Image();
+        img.onload = () => resolve(stem + exts[i]);
+        img.onerror = () => {
+            i++;
+            if (i >= exts.length) resolve('');
+            else img.src = stem + exts[i];
+        };
+        img.src = stem + exts[0];
+    });
+}
+// Probe -2..-4 stems in order; stop at the first all-missing. Never rejects.
+async function probeExtraPhotos(imgBase, maxExtra) {
+    const out = [];
+    for (let n = 2; n < 2 + (maxExtra || MAX_EXTRA_PHOTOS); n++) {
+        const hit = await resolvePhoto(`${imgBase}-${n}`);
+        if (!hit) break;
+        out.push(hit);
+    }
+    return out;
+}
+// Upgrade an open card to a swipe gallery when extras exist. No-op for
+// single-photo places (dots/counter stay hidden, cover behaves as today).
+function maybeUpgradeGallery(root, loc) {
+    if (!root || !root.isConnected) return;
+    const wrap = root.querySelector('.info-overlay-image-wrap');
+    const track = wrap && wrap.querySelector('.info-overlay-track');
+    if (!wrap || !track || wrap.dataset.galleryProbed) return;
+    wrap.dataset.galleryProbed = '1';
+    probeExtraPhotos(photoBaseFor(loc), MAX_EXTRA_PHOTOS).then(extraUrls => {
+        if (!extraUrls.length || !root.isConnected) return;
+        const hidePh = () => {
+            const ph = wrap.querySelector('.info-overlay-image-placeholder');
+            if (ph) ph.style.opacity = '0';
+        };
+        extraUrls.forEach(src => {
+            const img = document.createElement('img');
+            img.className = 'info-overlay-image';
+            img.alt = '';
+            img.loading = 'lazy';
+            img.style.opacity = '0';
+            img.onload = () => { img.style.opacity = '1'; hidePh(); };
+            img.onerror = () => { img.remove(); buildGalleryChrome(wrap); };
+            img.src = src;
+            track.appendChild(img);
+        });
+        wrap.classList.add('has-gallery');
+        const first = track.querySelector('img');
+        if (first && first.style.opacity === '1') hidePh();
+        buildGalleryChrome(wrap);
+    }).catch(() => {});
+}
+// (Re)build dots + counter from the track's current images; scroll syncs both.
+function buildGalleryChrome(wrap) {
+    const track = wrap.querySelector('.info-overlay-track');
+    const dotsBox = wrap.querySelector('.info-overlay-dots');
+    const countBox = wrap.querySelector('.info-overlay-count');
+    const prevBtn = wrap.querySelector('.info-overlay-prev');
+    const nextBtn = wrap.querySelector('.info-overlay-next');
+    if (!track || !dotsBox || !countBox) return;
+    const imgs = () => Array.from(track.querySelectorAll('img'));
+    const curIdx = () => {
+        const list = imgs();
+        const w = wrap.clientWidth || 1;
+        return Math.min(list.length - 1, Math.max(0, Math.round(track.scrollLeft / w)));
+    };
+    const goTo = (i) => {
+        const list = imgs();
+        const clamped = Math.min(list.length - 1, Math.max(0, i));
+        track.scrollTo({ left: clamped * wrap.clientWidth, behavior: 'smooth' });
+    };
+    const paint = () => {
+        const list = imgs();
+        const idx = curIdx();
+        Array.from(dotsBox.children).forEach((d, i) => d.classList.toggle('on', i === idx));
+        countBox.textContent = `${idx + 1}/${list.length}`;
+        if (prevBtn) prevBtn.hidden = !(list.length > 1 && idx > 0);
+        if (nextBtn) nextBtn.hidden = !(list.length > 1 && idx < list.length - 1);
+    };
+    dotsBox.innerHTML = '';
+    imgs().forEach((_, i) => {
+        const d = document.createElement('button');
+        d.type = 'button';
+        d.setAttribute('aria-label', `Gambar ${i + 1}`);
+        d.addEventListener('click', (e) => {
+            e.stopPropagation();
+            goTo(i);
+        });
+        dotsBox.appendChild(d);
+    });
+    if (prevBtn && !prevBtn.dataset.wired) {
+        prevBtn.dataset.wired = '1';
+        prevBtn.addEventListener('click', (e) => { e.stopPropagation(); goTo(curIdx() - 1); });
+    }
+    if (nextBtn && !nextBtn.dataset.wired) {
+        nextBtn.dataset.wired = '1';
+        nextBtn.addEventListener('click', (e) => { e.stopPropagation(); goTo(curIdx() + 1); });
+    }
+    if (imgs().length > 1) {
+        dotsBox.hidden = false;
+        countBox.hidden = false;
+        paint();
+    } else {
+        dotsBox.hidden = true;
+        countBox.hidden = true;
+        if (prevBtn) prevBtn.hidden = true;
+        if (nextBtn) nextBtn.hidden = true;
+    }
+    if (!track.dataset.gallerySynced) {
+        track.dataset.gallerySynced = '1';
+        let ticking = false;
+        track.addEventListener('scroll', () => {
+            if (ticking) return;
+            ticking = true;
+            requestAnimationFrame(() => { ticking = false; paint(); });
+        }, { passive: true });
+    }
+}
+
 function showLocationInfoOverlay(locationId) {
     if (currentInfoOverlayLocationId === locationId) return;
     // Cards live in the sheet on mobile — unhide it (peek) if buried.
@@ -1548,13 +1805,48 @@ function showLocationInfoOverlay(locationId) {
 
     let detailRowsHtml = '';
 
-    if (location.details && location.details.trim()) {
-        detailRowsHtml += `
+    // Rich details: intro styled, then one <details> dropdown per `##`
+    // subplace (title + optional | aliases). Zero sections → plain row.
+    {
+        const secs = location._sections || parseDetailSections(location.details);
+        let infoHtml = '';
+        if (secs.intro) infoHtml += renderRichText(secs.intro, photoBaseFor(location));
+        secs.sections.forEach(sec => {
+            const body = sec.body ? renderRichText(sec.body, photoBaseFor(location)) : '<span class="detail-section-empty">Tiada maklumat tambahan.</span>';
+            infoHtml += `<details class="detail-section" data-subplace="${escapeHtml(sec.title)}"><summary>${escapeHtml(sec.title)}</summary><div class="detail-section-body">${body}</div></details>`;
+        });
+        if (infoHtml) {
+            detailRowsHtml += `
             <div class="info-overlay-detail-row">
                 <span class="material-symbols-outlined info-overlay-detail-icon">info</span>
                 <span class="info-overlay-detail-label">Info</span>
-                <span class="info-overlay-detail-value">${location.details}</span>
+                <span class="info-overlay-detail-value">${infoHtml}</span>
             </div>`;
+        }
+    }
+
+    // Contacts live inside details (phones → tel:, emails → mailto:) —
+    // no separate columns, so nothing extra to render here.
+
+    // Phase 1 new columns — blank = hidden (most pins have neither).
+    if (location.gender && String(location.gender).trim()) {
+        detailRowsHtml += `
+            <div class="info-overlay-detail-row">
+                <span class="material-symbols-outlined info-overlay-detail-icon">wc</span>
+                <span class="info-overlay-detail-label">Jantina</span>
+                <span class="info-overlay-detail-value">${escapeHtml(String(location.gender).trim())}</span>
+            </div>`;
+    }
+    {
+        const fac = facultyLabel(location.fakulti);
+        if (fac) {
+            detailRowsHtml += `
+            <div class="info-overlay-detail-row">
+                <span class="material-symbols-outlined info-overlay-detail-icon">school</span>
+                <span class="info-overlay-detail-label">Fakulti</span>
+                <span class="info-overlay-detail-value">${fac}</span>
+            </div>`;
+        }
     }
 
     if (!location.coords) {
@@ -1595,17 +1887,23 @@ function showLocationInfoOverlay(locationId) {
     const innerHTMLString = `
         <div class="info-overlay-content">
             <div class="info-overlay-image-wrap">
+                <div class="info-overlay-track">
                 <img class="info-overlay-image" src="${imgBase}.jpg" alt="${location.place}"
-                     onload="this.style.opacity='1';this.nextElementSibling.style.opacity='0';"
+                     onload="this.closest('.info-overlay-image-wrap').querySelector('.info-overlay-image-placeholder').style.opacity='0';this.style.opacity='1';"
                      onerror="
                        if(this.src.endsWith('.jpg')){this.src=this.src.replace(/\\.jpg$/,'.png');}
                        else if(this.src.endsWith('.png')){this.src=this.src.replace(/\\.png$/,'.webp');}
                        else{this.style.opacity='0';}
                      " />
+                </div>
                 <div class="info-overlay-image-placeholder">
                     <span class="material-symbols-outlined">hide_image</span>
                     <span>Tiada Gambar</span>
                 </div>
+                <div class="info-overlay-dots" hidden></div>
+                <div class="info-overlay-count" hidden></div>
+                <button class="info-overlay-prev" aria-label="Gambar sebelumnya" hidden><span class="material-symbols-outlined">chevron_left</span></button>
+                <button class="info-overlay-next" aria-label="Gambar seterusnya" hidden><span class="material-symbols-outlined">chevron_right</span></button>
                 <button class="info-overlay-back" aria-label="Kembali">
                     <svg width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
                 </button>
@@ -1632,6 +1930,29 @@ function showLocationInfoOverlay(locationId) {
     `;
 
     function wireButtons(overlayEl) {
+        // Details images → lightbox (delegated: survives in-place re-renders).
+        // Cover photo too: the whole track (single cover or gallery extras).
+        wireDetailCarousels(overlayEl);
+        overlayEl.addEventListener('click', (e) => {
+            const slide = e.target.closest && e.target.closest('.detail-carousel-track img, .detail-img img, .info-overlay-track img');
+            if (!slide || !overlayEl.contains(slide)) return;
+            const coverTrack = slide.closest('.info-overlay-track');
+            if (coverTrack) {
+                const photos = Array.from(coverTrack.querySelectorAll('img')).filter(im => im.style.display !== 'none' && im.style.opacity !== '0');
+                if (!photos.length) return;
+                openLightbox(photos.map(im => ({ url: im.currentSrc || im.src, cap: location.place || '' })), Math.max(0, photos.indexOf(slide)));
+                return;
+            }
+            const caro = slide.closest('.detail-carousel');
+            if (caro) {
+                const slides = Array.from(caro.querySelectorAll('.detail-carousel-track img'));
+                openLightbox(slides.map(im => ({ url: im.currentSrc || im.src, cap: im.dataset.cap || im.alt || '' })), Math.max(0, slides.indexOf(slide)));
+            } else {
+                const fig = slide.closest('.detail-img');
+                const capEl = fig && fig.querySelector('figcaption');
+                openLightbox([{ url: slide.currentSrc || slide.src, cap: (capEl && capEl.textContent) || '' }], 0);
+            }
+        });
         // Overlay removal must never depend solely on `animationend` — a missed
         // event strands the card in the DOM (seen: card stuck under the
         // Directions panel). The timer finishes the job if the event never fires.
@@ -1665,8 +1986,9 @@ function showLocationInfoOverlay(locationId) {
                 if (!opts.keepRoute) clearRoute();
                 if (currentOverlaySource === 'category') {
                     // Category overlay is still in DOM — restore category pins
+                    // (through the sub-filter, so chips and pins never disagree)
                     currentSelectedLocationId = null;
-                    rebuildPinMarkers(mapData.filter(l => l.locationType === currentActiveCategory && l.coords));
+                    rebuildPinMarkers(categoryLocsFiltered(currentActiveCategory, true));
                     updateURL({ type: currentActiveCategory });
                     currentOverlaySource = null;
                 } else {
@@ -1744,6 +2066,21 @@ function showLocationInfoOverlay(locationId) {
 
     const existingOverlay = document.querySelector('.stop-info-overlay');
 
+    // Search tap / unit deep-link: expand the matched subplace dropdown once.
+    function revealPendingSubplace(root) {
+        if (!pendingSubplace || !root) return;
+        const want = pendingSubplace;
+        pendingSubplace = null;
+        try {
+            const el = root.querySelector(`details.detail-section[data-subplace="${want.replace(/"/g, '')}"]`);
+            if (el) {
+                el.open = true;
+                setTimeout(() => { try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { } }, 150);
+                updateURL({ type: DESIRED_ORDER.includes(currentActiveCategory) ? currentActiveCategory : null, location, subplace: want });
+            }
+        } catch (e) { }
+    }
+
     if (existingOverlay) {
         // Update in place: cross-fade so sidebar never shows through
         placeInfoOverlay(existingOverlay); // reparent if breakpoint crossed while open
@@ -1752,6 +2089,8 @@ function showLocationInfoOverlay(locationId) {
         setTimeout(() => {
             existingOverlay.innerHTML = innerHTMLString;
             wireButtons(existingOverlay);
+            revealPendingSubplace(existingOverlay);
+            maybeUpgradeGallery(existingOverlay, location);
             existingOverlay.style.opacity = '1';
         }, 120);
     } else {
@@ -1760,7 +2099,10 @@ function showLocationInfoOverlay(locationId) {
         overlay.className = 'stop-info-overlay';
         overlay.innerHTML = innerHTMLString;
         wireButtons(overlay);
+        revealPendingSubplace(overlay);
         placeInfoOverlay(overlay);
+        // After attach: the card is connected, so the extras probe may run.
+        maybeUpgradeGallery(overlay, location);
 
         // On mobile, expand bottom sheet to half height
         if (window.innerWidth <= 768 && sheetElement) {
@@ -1838,16 +2180,18 @@ function showNearbyOverlay(originId) {
 function showCategoryOverlay(categoryName) {
     const bgColor = getCategoryColor(categoryName);
     const textColor = getCategoryTextColor(categoryName);
-    const locs = mapData.filter(l => l.locationType === categoryName).sort(customSort);
+    const allLocs = mapData.filter(l => l.locationType === categoryName);
+    const locs = allLocs.filter(subFilterPasses).sort(customSort);
     const sidebar = document.getElementById('sidebar');
 
     let listHtml = '';
     locs.forEach(loc => {
         const isNoCoords = !loc.coords;
+        const nSub = (loc._sections && loc._sections.sections.length) || 0;
         listHtml += `
             <button class="category-btn${isNoCoords ? ' no-coords' : ''}" data-loc-id="${loc.id}">
                 <span class="location-number-badge" style="background:${bgColor}; color:${textColor};">${loc.number}</span>
-                <span class="location-place-name">${loc.place}${loc.shortForm && loc.shortForm.trim() ? `<span class="location-short-form"> (${loc.shortForm})</span>` : ''}</span>
+                <span class="location-place-name">${loc.place}${loc.shortForm && loc.shortForm.trim() ? `<span class="location-short-form"> (${loc.shortForm})</span>` : ''}${nSub ? `<span class="location-subloc-badge"> · ${nSub} sub lokasi</span>` : ''}</span>
             </button>`;
     });
 
@@ -1865,7 +2209,7 @@ function showCategoryOverlay(categoryName) {
                 Salin Pautan Kategori
             </button>
         </div>
-        <div class="category-overlay-subtitle">${locs.length} lokasi</div>
+        <div class="category-overlay-subtitle">${currentSubFilter ? `${locs.length} daripada ${allLocs.length} lokasi` : `${locs.length} lokasi`}</div>
         <div class="category-overlay-list">${listHtml}</div>`;
 
     function wireCategoryOverlayButtons(overlayEl) {
@@ -2273,15 +2617,418 @@ function getMapPadding() {
 
 function matchLocationsByTerm(term) {
     const lowerTerm = term.toLowerCase();
-    return mapData.filter(loc =>
-        (loc.number || '').toLowerCase().includes(lowerTerm) ||
-        (loc.place || '').toLowerCase().includes(lowerTerm) ||
-        (loc.shortForm || '').toLowerCase().includes(lowerTerm) ||
-        (loc.details || '').toLowerCase().includes(lowerTerm) ||
-        (loc.alias || '').toLowerCase().includes(lowerTerm) ||
-        (loc.locationType || '').toLowerCase().includes(lowerTerm)
-    );
+    return mapData.filter(loc => {
+        if ((loc.number || '').toLowerCase().includes(lowerTerm)) return true;
+        if ((loc.place || '').toLowerCase().includes(lowerTerm)) return true;
+        if ((loc.shortForm || '').toLowerCase().includes(lowerTerm)) return true;
+        if ((stripDetailImages(loc.details) || '').toLowerCase().includes(lowerTerm)) return true;
+        if ((loc.alias || '').toLowerCase().includes(lowerTerm)) return true;
+        if ((loc.locationType || '').toLowerCase().includes(lowerTerm)) return true;
+        if ((loc.gender || '').toLowerCase().includes(lowerTerm)) return true;
+        if ((loc.fakulti || '').toLowerCase().includes(lowerTerm)) return true;
+        if (facultyFull(loc.fakulti).toLowerCase().includes(lowerTerm)) return true;
+        if (loc._sections) {
+            for (const sec of loc._sections.sections) {
+                if (sec.title.toLowerCase().includes(lowerTerm)) return true;
+                if (sec.aliases.some(a => a.toLowerCase().includes(lowerTerm))) return true;
+                if (stripDetailImages(sec.body).toLowerCase().includes(lowerTerm)) return true;
+                // Hyphen/diacritic-proof fallback: 'comaei' vs 'CoMAE-i'.
+                if (normSub(lowerTerm).length >= 4 && normSub(sec.title + ' ' + sec.aliases.join(' ') + ' ' + stripDetailImages(sec.body)).includes(normSub(lowerTerm))) return true;
+            }
+        }
+        return false;
+    });
 }
+
+// fakulti holds a short code ("FSSG"); CONFIG.faculty.names maps it to the
+// full name. Missing/blank = '' (row hidden, never "undefined").
+function facultyFull(code) {
+    if (!code || !String(code).trim()) return '';
+    const key = String(code).trim().toUpperCase();
+    try {
+        const names = (typeof CONFIG !== 'undefined' && CONFIG.faculty && CONFIG.faculty.names) || {};
+        return names[key] || '';
+    } catch (e) { return ''; }
+}
+
+// "FSSG — Fakulti Sains Sosial Gunaan", or "FSSG" when unmapped, or ''.
+function facultyLabel(code) {
+    if (!code || !String(code).trim()) return '';
+    const short = String(code).trim().toUpperCase();
+    const full = facultyFull(short);
+    return full ? `${short} — ${full}` : short;
+}
+
+// ===== RICH DETAILS (styled text + subplaces) =====
+// details is owner-typed Sheet text. Rendered escaped-first (no raw HTML),
+// then mini-markup: **bold**, [text](url), bare URLs, MY phones (tel:),
+// emails (mailto:), newlines → <br>. Subplaces: `## Title | alias, …`
+// headings split the body into <details> dropdowns; text before the first
+// heading is the intro. Zero headings → today's plain rendering.
+function escapeHtml(s) {
+    return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+let detailImages = [];
+function renderRichText(src, imgBase) {
+    // Images: `![caption](file)` (file resolves into this place's own photo
+    // folder; full URLs used as-is) tokenized before escaping so no markup
+    // or autolinker touches them. Bare image URLs / bare filenames alone on
+    // a line also embed. Consecutive image lines become one swipe carousel.
+    detailImages = [];
+    const tok = (cap, url) => { detailImages.push({ cap, url }); return `~DIMG${detailImages.length - 1}~`; };
+    let s = String(src == null ? '' : src);
+    s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, cap, tgt) => {
+        if (/^(https?:)?\/\//i.test(tgt) || tgt.charAt(0) === '/') return tok(cap.trim(), tgt);
+        if (!imgBase) return m;
+        // imgBase is the cover stem (…/folder/NUMBER) — resolve into the folder.
+        return tok(cap.trim(), imgBase.replace(/\/[^/]+$/, '') + '/' + tgt.replace(/^\.\//, ''));
+    });
+    s = s.split('\n').map(line => {
+        const t = line.trim();
+        const url = t.match(/^https?:\/\/\S+\.(?:jpg|jpeg|png|webp)(\?\S*)?$/i);
+        if (url) return tok('', url[0]);
+        if (imgBase) {
+            const file = t.match(/^([\w\-.]+)\.(jpg|jpeg|png|webp)$/i);
+            if (file) return tok('', imgBase.replace(/\/[^/]+$/, '') + '/' + file[0]);
+        }
+        return line;
+    }).join('\n');
+    let h = escapeHtml(s);
+    h = h.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    h = h.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    h = h.replace(/(^|[\s(])(https?:\/\/[^\s<]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+    h = h.replace(/([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g, '<a href="mailto:$1">$1</a>');
+    // Malaysian phones: +609-6687943, 09-668 7943, 013-980 1234…
+    h = h.replace(/(^|[\s(])(\+?60[\s-]?\d[\d\s-]{5,}\d|0\d[\d\s-]{5,}\d)/g, (m, pre, num) => {
+        const digits = num.replace(/\D/g, '');
+        if (digits.length < 9 || digits.length > 12) return m;
+        const tel = digits[0] === '0' ? '60' + digits.slice(1) : (digits.slice(0, 2) === '60' ? digits : '60' + digits);
+        return `${pre}<a href="tel:+${tel}">${num}</a>`;
+    });
+    h = h.replace(/\n/g, '<br>');
+    return restoreDetailImages(h);
+}
+
+// Tokens → figures. Runs of tokens separated only by <br>/whitespace
+// (consecutive image lines) become one swipe carousel when 2+.
+function restoreDetailImages(h) {
+    const parts = h.split(/(~DIMG\d+~)/g);
+    let out = '', run = [];
+    const flushRun = () => {
+        if (!run.length) return;
+        out += run.length > 1 ? detailCarouselHtml(run) : detailFigureHtml(run[0]);
+        run = [];
+    };
+    parts.forEach(p => {
+        const m = typeof p === 'string' && p.match(/^~DIMG(\d+)~$/);
+        if (m && detailImages[+m[1]]) { run.push(detailImages[+m[1]]); return; }
+        if (run.length && /^(<br\s*\/?>|\s)*$/i.test(p)) return;
+        flushRun();
+        out += p;
+    });
+    flushRun();
+    return out;
+}
+
+function detailFigureHtml(it) {
+    const cap = it.cap ? `<figcaption>${escapeHtml(it.cap)}</figcaption>` : '';
+    return `<figure class="detail-img"><img src="${escapeHtml(it.url)}" alt="${escapeHtml(it.cap || 'Gambar')}" loading="lazy">${cap}</figure>`;
+}
+
+function detailCarouselHtml(items) {
+    const slides = items.map(it => `<img src="${escapeHtml(it.url)}" alt="${escapeHtml(it.cap || 'Gambar')}" loading="lazy" data-cap="${escapeHtml(it.cap || '')}">`).join('');
+    const dots = items.map((_, i) => `<button type="button" data-i="${i}" aria-label="Gambar ${i + 1}"></button>`).join('');
+    return `<div class="detail-carousel"><div class="detail-carousel-track">${slides}</div>`
+        + `<div class="detail-carousel-dots" hidden>${dots}</div>`
+        + `<div class="detail-carousel-count" hidden>1/${items.length}</div>`
+        + `<button type="button" class="detail-carousel-prev" aria-label="Gambar sebelumnya" hidden><span class="material-symbols-outlined">chevron_left</span></button>`
+        + `<button type="button" class="detail-carousel-next" aria-label="Gambar seterusnya" hidden><span class="material-symbols-outlined">chevron_right</span></button></div>`;
+}
+
+// Wire dots + counter + arrows + scroll sync for one details carousel.
+// Clicking a slide opens the lightbox at that slide.
+function wireOneDetailCarousel(caro) {
+    const track = caro.querySelector('.detail-carousel-track');
+    const dotsBox = caro.querySelector('.detail-carousel-dots');
+    const countBox = caro.querySelector('.detail-carousel-count');
+    const prevBtn = caro.querySelector('.detail-carousel-prev');
+    const nextBtn = caro.querySelector('.detail-carousel-next');
+    if (!track) return;
+    const imgs = () => Array.from(track.querySelectorAll('img'));
+    const curIdx = () => {
+        const list = imgs();
+        const w = track.clientWidth || 1;
+        return Math.min(list.length - 1, Math.max(0, Math.round(track.scrollLeft / w)));
+    };
+    const goTo = (i) => {
+        const n = imgs().length;
+        track.scrollTo({ left: Math.min(n - 1, Math.max(0, i)) * track.clientWidth, behavior: 'smooth' });
+    };
+    const paint = () => {
+        const n = imgs().length;
+        const idx = curIdx();
+        if (dotsBox) Array.from(dotsBox.children).forEach((d, i) => d.classList.toggle('on', i === idx));
+        if (countBox) countBox.textContent = `${idx + 1}/${n}`;
+        if (prevBtn) prevBtn.hidden = !(n > 1 && idx > 0);
+        if (nextBtn) nextBtn.hidden = !(n > 1 && idx < n - 1);
+    };
+    if (dotsBox) {
+        Array.from(dotsBox.children).forEach(d => {
+            d.addEventListener('click', (e) => { e.stopPropagation(); goTo(+d.dataset.i || 0); });
+        });
+        dotsBox.hidden = false;
+    }
+    if (countBox) countBox.hidden = false;
+    if (prevBtn) prevBtn.addEventListener('click', (e) => { e.stopPropagation(); goTo(curIdx() - 1); });
+    if (nextBtn) nextBtn.addEventListener('click', (e) => { e.stopPropagation(); goTo(curIdx() + 1); });
+    if (!track.dataset.detailSynced) {
+        track.dataset.detailSynced = '1';
+        let ticking = false;
+        track.addEventListener('scroll', () => {
+            if (ticking) return;
+            ticking = true;
+            requestAnimationFrame(() => { ticking = false; paint(); });
+        }, { passive: true });
+    }
+    paint();
+}
+
+function wireDetailCarousels(root) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll('.detail-carousel').forEach(wireOneDetailCarousel);
+}
+
+// Fullscreen viewer: swipeable track (dots + counter + wraparound ‹ ›),
+// tap/swipe to move, pinch or double-tap to zoom (1–4×) with drag-to-pan
+// while zoomed, × + backdrop + Escape close. Items: [{url, cap}].
+function openLightbox(items, idx) {
+    closeLightbox();
+    if (!items || !items.length) return;
+    const n = items.length;
+    let cur = Math.min(n - 1, Math.max(0, idx || 0));
+    const lb = document.createElement('div');
+    lb.className = 'img-lightbox';
+    const slides = items.map(it =>
+        `<div class="img-lightbox-slide"><img src="${escapeHtml(it.url)}" alt="${escapeHtml(it.cap || 'Gambar')}"><div class="img-lightbox-cap">${escapeHtml(it.cap || '')}</div></div>`).join('');
+    const dots = items.map((_, i) => `<button type="button" data-i="${i}" aria-label="Gambar ${i + 1}"></button>`).join('');
+    lb.innerHTML = `<div class="img-lightbox-backdrop"></div>
+        <div class="img-lightbox-track">${slides}</div>
+        <div class="img-lightbox-dots"${n > 1 ? '' : ' hidden'}>${dots}</div>
+        <div class="img-lightbox-count"></div>
+        <button type="button" class="img-lightbox-prev" aria-label="Gambar sebelumnya"${n > 1 ? '' : ' hidden'}><span class="material-symbols-outlined">chevron_left</span></button>
+        <button type="button" class="img-lightbox-next" aria-label="Gambar seterusnya"${n > 1 ? '' : ' hidden'}><span class="material-symbols-outlined">chevron_right</span></button>
+        <button type="button" class="img-lightbox-close" aria-label="Tutup">×</button>`;
+    document.body.appendChild(lb);
+    const track = lb.querySelector('.img-lightbox-track');
+    const dotsBox = lb.querySelector('.img-lightbox-dots');
+    const count = lb.querySelector('.img-lightbox-count');
+    const curImg = () => track.children[cur] && track.children[cur].querySelector('img');
+    // ---- zoom state (reset on slide change) ----
+    let scale = 1, tx = 0, ty = 0;
+    const applyZoom = () => {
+        const img = curImg();
+        if (!img) return;
+        if (scale <= 1) { scale = 1; tx = 0; ty = 0; img.style.transform = ''; return; }
+        const ex = Math.max(0, img.clientWidth * (scale - 1) / 2);
+        const ey = Math.max(0, img.clientHeight * (scale - 1) / 2);
+        tx = Math.min(ex, Math.max(-ex, tx));
+        ty = Math.min(ey, Math.max(-ey, ty));
+        img.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+    };
+    const resetZoom = () => {
+        track.querySelectorAll('img').forEach(im => { im.style.transform = ''; });
+        scale = 1; tx = 0; ty = 0;
+    };
+    const paint = () => {
+        resetZoom();
+        if (dotsBox) Array.from(dotsBox.children).forEach((d, i) => d.classList.toggle('on', i === cur));
+        count.textContent = n > 1 ? `${cur + 1}/${n}` : '';
+    };
+    const goTo = (i) => {
+        cur = ((i % n) + n) % n;
+        track.scrollTo({ left: cur * track.clientWidth, behavior: 'smooth' });
+        paint();
+    };
+    if (dotsBox) Array.from(dotsBox.children).forEach(d => {
+        d.addEventListener('click', (e) => { e.stopPropagation(); goTo(+d.dataset.i || 0); });
+    });
+    lb.querySelector('.img-lightbox-prev').addEventListener('click', (e) => { e.stopPropagation(); goTo(cur - 1); });
+    lb.querySelector('.img-lightbox-next').addEventListener('click', (e) => { e.stopPropagation(); goTo(cur + 1); });
+    let ticking = false;
+    track.addEventListener('scroll', () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+            ticking = false;
+            const w = track.clientWidth || 1;
+            const ni = Math.min(n - 1, Math.max(0, Math.round(track.scrollLeft / w)));
+            if (ni !== cur) { cur = ni; paint(); }
+        });
+    }, { passive: true });
+    // ---- pinch-to-zoom + drag-to-pan + double-tap toggle ----
+    let pinchD0 = 0, pinchS0 = 1, panX0 = 0, panY0 = 0, panTX0 = 0, panTY0 = 0;
+    let lastTapT = 0, lastTapX = 0, lastTapY = 0, movedFar = false;
+    const dist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    track.addEventListener('touchstart', (e) => {
+        movedFar = false;
+        if (e.touches.length === 2) {
+            pinchD0 = dist(e.touches[0], e.touches[1]) || 1;
+            pinchS0 = scale;
+        } else if (e.touches.length === 1 && scale > 1) {
+            panX0 = e.touches[0].clientX; panY0 = e.touches[0].clientY;
+            panTX0 = tx; panTY0 = ty;
+        }
+    }, { passive: true });
+    track.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2) {
+            e.preventDefault();
+            movedFar = true;
+            const d = dist(e.touches[0], e.touches[1]) || 1;
+            scale = Math.min(4, Math.max(1, pinchS0 * d / pinchD0));
+            applyZoom();
+        } else if (e.touches.length === 1 && scale > 1) {
+            e.preventDefault();
+            const dx = e.touches[0].clientX - panX0, dy = e.touches[0].clientY - panY0;
+            if (Math.abs(dx) + Math.abs(dy) > 8) movedFar = true;
+            tx = panTX0 + dx; ty = panTY0 + dy;
+            applyZoom();
+        }
+    }, { passive: false });
+    track.addEventListener('touchend', (e) => {
+        if (e.touches.length > 0) return;
+        const t = e.changedTouches && e.changedTouches[0];
+        if (!t) return;
+        const now = Date.now();
+        const quickDouble = !movedFar && now - lastTapT < 300 && Math.hypot(t.clientX - lastTapX, t.clientY - lastTapY) < 40;
+        if (quickDouble) {
+            if (scale <= 1) {
+                const img = curImg();
+                if (img) {
+                    const r = img.getBoundingClientRect();
+                    scale = 2;
+                    tx = (r.left + r.width / 2 - t.clientX) * 2;
+                    ty = (r.top + r.height / 2 - t.clientY) * 2;
+                    applyZoom();
+                }
+            } else {
+                scale = 1; applyZoom();
+            }
+            lastTapT = 0;
+            return;
+        }
+        if (scale <= 1) { scale = 1; tx = 0; ty = 0; }
+        lastTapT = now; lastTapX = t.clientX; lastTapY = t.clientY;
+    }, { passive: true });
+    const onKey = (e) => {
+        if (e.key === 'Escape') closeLightbox();
+        else if (e.key === 'ArrowLeft' && n > 1) goTo(cur - 1);
+        else if (e.key === 'ArrowRight' && n > 1) goTo(cur + 1);
+    };
+    lb._onKey = onKey;
+    document.addEventListener('keydown', onKey);
+    lb.querySelector('.img-lightbox-close').addEventListener('click', () => closeLightbox());
+    lb.querySelector('.img-lightbox-backdrop').addEventListener('click', () => closeLightbox());
+    lb._prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    paint();
+}
+
+function closeLightbox() {
+    const lb = document.querySelector('.img-lightbox');
+    if (!lb) return;
+    if (lb._onKey) document.removeEventListener('keydown', lb._onKey);
+    if (lb._prevOverflow !== undefined) document.body.style.overflow = lb._prevOverflow;
+    lb.remove();
+}
+
+// Image markup stripped for search/snippet contexts so `png` etc. never match.
+function stripDetailImages(s) {
+    return String(s || '')
+        .replace(/!\[[^\]]*\]\([^)]+\)/g, ' ')
+        .replace(/^https?:\/\/\S+\.(?:jpg|jpeg|png|webp)(\?\S*)?$/gim, ' ')
+        .replace(/^[\w\-.]+\.(?:jpg|jpeg|png|webp)$/gim, ' ');
+}
+
+// { intro, sections: [{title, aliases[], body}] }. Titles display canonical;
+// aliases (after |) are search-only. Results cached per location in processData.
+function parseDetailSections(details) {
+    const out = { intro: '', sections: [] };
+    if (!details || !String(details).trim()) return out;
+    const lines = String(details).split('\n');
+    let introLines = [], cur = null;
+    const flush = () => {
+        if (cur) {
+            cur.body = cur.bodyLines.join('\n').trim();
+            delete cur.bodyLines;
+            out.sections.push(cur);
+            cur = null;
+        }
+    };
+    lines.forEach(line => {
+        const m = line.match(/^##\s*(.+?)\s*$/);
+        if (m) {
+            flush();
+            const parts = m[1].split('|').map(s => s.trim()).filter(Boolean);
+            cur = { title: parts[0] || '', aliases: parts.slice(1), bodyLines: [] };
+        } else if (cur) {
+            cur.bodyLines.push(line);
+        } else {
+            introLines.push(line);
+        }
+    });
+    flush();
+    out.intro = introLines.join('\n').trim();
+    return out;
+}
+
+// Plain-text snippet for one-line contexts (photo card, result rows):
+// intro if present, else first section title, truncated, markup stripped.
+function detailSnippet(loc, maxLen) {
+    const secs = loc._sections || parseDetailSections(loc.details);
+    let s = secs.intro;
+    if (!s && secs.sections.length) s = secs.sections[0].title;
+    if (!s) s = (loc.details || '').trim();
+    s = stripDetailImages(s);
+    s = s.replace(/\*\*/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+    const firstLine = s.split('\n').map(l => l.trim()).filter(l => l)[0] || '';
+    s = firstLine;
+    maxLen = maxLen || 140;
+    if (s.length > maxLen) s = s.slice(0, maxLen - 1).trim() + '…';
+    return s;
+}
+
+// Matched subplace canonical title for a term (title or alias substring), or ''.
+// Normalized fallback (non-alphanumerics stripped) so 'comaei' hits 'CoMAE-i'
+// and 'comae' hits alias 'Comae'; gated to 4+ chars to avoid noise.
+function normSub(s) {
+    return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+function getMatchedSubplace(loc, term) {
+    if (!loc || !loc._sections || !term) return '';
+    const lowerTerm = String(term).toLowerCase().trim();
+    const normTerm = normSub(lowerTerm);
+    if (!lowerTerm) return '';
+    for (const sec of loc._sections.sections) {
+        if (sec.title.toLowerCase().includes(lowerTerm)) return sec.title;
+        for (const a of sec.aliases) {
+            if (a.toLowerCase().includes(lowerTerm)) return sec.title;
+        }
+        if (normTerm.length >= 4) {
+            if (normSub(sec.title).includes(normTerm)) return sec.title;
+            for (const a of sec.aliases) {
+                if (normSub(a).includes(normTerm)) return sec.title;
+            }
+        }
+    }
+    return '';
+}
+
+// Opens a card with one subplace dropdown expanded + scrolled into view.
+// Consumed once by showLocationInfoOverlay (search tap, unit deep-link).
+let pendingSubplace = null;
 
 // alias holds comma-separated old/variant names ("FKI lama, Blok E lama").
 // Returns the single matched nickname (trimmed) or '' when none matches.
@@ -2339,12 +3086,25 @@ function renderSearchResults(term) {
     // Render location results
     matchingLocations.slice(0, 12).forEach(loc => {
         const matchedAlias = getMatchedAlias(loc, term);
+        const matchedSub = getMatchedSubplace(loc, term);
+        const metaBits = [];
+        if (loc.gender && String(loc.gender).trim()) metaBits.push(escapeHtml(String(loc.gender).trim()));
+        const fac = facultyLabel(loc.fakulti);
+        if (fac) metaBits.push(escapeHtml(fac));
+        const snip = detailSnippet(loc);
+        let subLine = '';
+        if (matchedSub && loc._sections) {
+            const titles = loc._sections.sections.map(s => s.title === matchedSub ? `<strong>${escapeHtml(s.title)}</strong>` : escapeHtml(s.title));
+            subLine = `<div class="result-subplace">Sub lokasi di sini: ${titles.join(' / ')}</div>`;
+        }
         html += `
             <div class="search-result-item location" data-type="location" data-id="${loc.id}">
                 <div class="result-content">
                     <div class="result-title">${loc.number}: ${loc.place}${loc.shortForm ? ' (' + loc.shortForm + ')' : ''}${getSavedIds().includes(loc.id) ? '<span class="result-saved"> ★</span>' : ''}</div>
                     <div class="result-subtitle">${loc.locationType || ''}</div>
-                    ${loc.details ? `<div class="result-detail">${loc.details}</div>` : ''}
+                    ${snip ? `<div class="result-detail">${escapeHtml(snip)}</div>` : ''}
+                    ${metaBits.length ? `<div class="result-detail">${metaBits.join(' · ')}</div>` : ''}
+                    ${subLine}
                     ${matchedAlias ? `<div class="result-alias">Juga dikenali sebagai '${matchedAlias}'</div>` : ''}
                 </div>
             </div>
@@ -2397,6 +3157,7 @@ function initSearchDropdown() {
             const locationId = parseInt(item.dataset.id);
             const loc = mapData.find(l => l.id === locationId);
             if (loc) {
+                pendingSubplace = getMatchedSubplace(loc, searchBar.value.trim()) || null;
                 if (window.innerWidth > 768) {
                     filterByLocation(loc);
                 } else {
@@ -2480,7 +3241,7 @@ function slugify(text) {
         .replace(/^-+|-+$/g, '');
 }
 
-function updateURL({ type = null, location = null } = {}) {
+function updateURL({ type = null, location = null, subplace = null } = {}) {
     const url = new URL(window.location.href);
     if (type) {
         url.searchParams.set('type', slugify(type));
@@ -2488,19 +3249,30 @@ function updateURL({ type = null, location = null } = {}) {
         url.searchParams.delete('type');
     }
     if (location) {
-        url.hash = slugify(location.place);
+        url.hash = slugify(location.place) + (subplace ? '/' + slugify(subplace) : '');
     } else {
         url.hash = '';
     }
     history.replaceState(null, '', url.toString().replace(/#$/, ''));
 }
 
-function showToast(message) {
+function showToast(message, sub) {
     const existing = document.getElementById('map-toast');
     if (existing) existing.remove();
     const toast = document.createElement('div');
     toast.id = 'map-toast';
-    toast.textContent = message;
+    if (sub) {
+        toast.classList.add('has-sub');
+        const t = document.createElement('div');
+        t.className = 'toast-title';
+        t.textContent = message;
+        const s = document.createElement('div');
+        s.className = 'toast-sub';
+        s.textContent = sub;
+        toast.append(t, s);
+    } else {
+        toast.textContent = message;
+    }
     document.body.appendChild(toast);
     requestAnimationFrame(() => toast.classList.add('visible'));
     setTimeout(() => {
@@ -2530,8 +3302,14 @@ function handleDeepLink() {
     const locSlug = window.location.hash.slice(1);
 
     if (locSlug) {
-        const loc = mapData.find(l => slugify(l.place) === locSlug);
+        const parts = locSlug.split('/');
+        const loc = mapData.find(l => slugify(l.place) === parts[0]);
         if (!loc) return;
+        // Unit deep-link (#slug/unit): expand that subplace on open.
+        if (parts[1] && loc._sections) {
+            const hit = loc._sections.sections.find(s => slugify(s.title) === parts[1] || s.aliases.some(a => slugify(a) === parts[1]));
+            if (hit) pendingSubplace = hit.title;
+        }
         if (loc.coords) {
             if (window.innerWidth > 768) filterByLocation(loc);
             else showLocationOnMap(loc);
@@ -2581,6 +3359,39 @@ function maybeTestRoute() {
     } catch (e) { }
 }
 
+// ?testcoordinate=lat,lng — debug helper: feeds one fake GPS fix through the
+// REAL gate (updateUserLocationMarker) so inside/outside behavior can be tested
+// from a desk, no walking needed. Outside → no dot + two-line notice, camera
+// stays; inside → dot + focus. Same settle-wait + survival pattern as ?testroute.
+function maybeTestCoordinate() {
+    try {
+        const v = new URLSearchParams(window.location.search).get('testcoordinate');
+        if (!v) return;
+        const parts = v.split(',').map(s => parseFloat(s.trim()));
+        if (parts.length !== 2 || !parts.every(n => isFinite(n))) { dlog('[gps] testcoordinate: bad value', v); return; }
+        const [lat, lng] = parts;
+        dlog('[gps] test coordinate queued:', lat, lng);
+        let tries = 0;
+        const t = setInterval(() => {
+            tries++;
+            try {
+                // Map object only — no style wait: the dot is a DOM marker and
+                // the accuracy layer self-skips until the style is ready.
+                if (map) {
+                    clearInterval(t);
+                    showUserLocation = true;
+                    document.getElementById('my-location-btn')?.classList.add('active');
+                    document.getElementById('rail-location')?.classList.add('active');
+                    updateUserLocationMarker({ latitude: lat, longitude: lng, accuracy: 20 });
+                } else if (tries > 60) {
+                    clearInterval(t);
+                    dlog('[gps] test coordinate: map never ready');
+                }
+            } catch (e) { clearInterval(t); }
+        }, 500);
+    } catch (e) { }
+}
+
 function createClearSearchButton() {
     const searchContainer = document.querySelector('.search-container');
     if (!searchContainer) return;
@@ -2619,7 +3430,7 @@ function initClearSearchButton() {
 // because updateURL() only touches ?type= and #hash.
 const DEBUG = (() => { try { return new URLSearchParams(window.location.search).has('debug'); } catch (e) { return false; } })();
 const DEBUG_PAGE = (() => { try { return new URLSearchParams(window.location.search).has('debugpage'); } catch (e) { return false; } })();
-const APP_VERSION = 'html102'; // must match ?v= in index.html — shown in ?debugpage to prove fresh code
+const APP_VERSION = 'html119'; // must match ?v= in index.html — shown in ?debugpage to prove fresh code
 
 function dlog(...args) {
     if (DEBUG || DEBUG_PAGE) console.log(...args);
@@ -2769,7 +3580,10 @@ function initDebugTools() {
                     <button id="debug-close">× Close</button>
                 </span>
             </div>
-            <pre id="debug-page-body">{loading…}</pre>`;
+            <pre id="debug-page-body">{loading…}</pre>
+            <div class="debug-flags">
+                <div class="debug-flags-title">Debug flags — tap to open in a new tab:</div>
+            </div>`;
         document.body.appendChild(debugPageEl);
         const expandBtn = document.createElement('button');
         expandBtn.id = 'debug-expand-btn';
@@ -2816,6 +3630,39 @@ function initDebugTools() {
             window.location.reload();
         });
         debugPageEl.querySelector('#debug-reload').addEventListener('click', () => window.location.reload());
+        // Flags index — static block below the live JSON (untouched by the
+        // 750ms refresh, which only rewrites #debug-page-body). Examples open
+        // in a new tab so the current repro state survives.
+        try {
+            const base = location.pathname;
+            const rows = [
+                ['?debug=1', 'live camera chip', base + '?debug=1'],
+                ['?debugpage', 'this overlay', base + '?debugpage'],
+                ['?testroute=1', 'demo foot route on load', base + '?testroute=1'],
+                ['?testcoordinate=outside', 'fake GPS outside campus (no dot + notice)', base + '?testcoordinate=5.394029187181976,103.11271207804042'],
+                ['?testcoordinate=inside', 'fake GPS on campus (dot + focus)', base + '?testcoordinate=5.39963,103.07857'],
+            ];
+            const box = debugPageEl.querySelector('.debug-flags');
+            rows.forEach(([name, what, href]) => {
+                const row = document.createElement('div');
+                row.className = 'debug-flag';
+                const code = document.createElement('code');
+                code.textContent = name;
+                const span = document.createElement('span');
+                span.textContent = what;
+                const a = document.createElement('a');
+                a.href = href;
+                a.target = '_blank';
+                a.rel = 'noopener';
+                a.textContent = 'try →';
+                row.append(code, span, a);
+                box.appendChild(row);
+            });
+            const ref = document.createElement('div');
+            ref.className = 'debug-flag-ref';
+            ref.textContent = 'Not debug (user deep links): ?type=slug, #place-slug';
+            box.appendChild(ref);
+        } catch (e) { }
         renderDebugPage();
         debugPageTimer = setInterval(renderDebugPage, 750);
     }
@@ -3049,6 +3896,7 @@ function setUserLocationVisible(visible) {
     showUserLocation = visible;
     if (visible) {
         if (!navigator.geolocation) return;
+        userWasOutsideCampus = false; // re-arm: every GPS-on tap answers, even a repeat outside tap
         userLocationWatchId = navigator.geolocation.watchPosition(
             (pos) => updateUserLocationMarker(pos.coords),
             (err) => {
@@ -3111,6 +3959,18 @@ function removeAccuracyCircle() {
 
 function updateUserLocationMarker(coords) {
     if (!map) return;
+    // Outside campus: no blue dot, no camera yank — map stays on campus.
+    // Watch keeps running so walking back inside re-appears automatically.
+    if (!isLngLatInsideCampus(coords.longitude, coords.latitude)) {
+        if (userLocationMarker) { try { userLocationMarker.remove(); } catch (e) { } userLocationMarker = null; }
+        removeAccuracyCircle();
+        currentUserLocation = null;
+        updatePanRestrictionForState();
+        if (!userWasOutsideCampus) showToast('Anda berada di luar kampus', 'Peta ini hanya menunjukkan lokasi GPS anda di dalam kampus.');
+        userWasOutsideCampus = true;
+        return;
+    }
+    userWasOutsideCampus = false;
     currentUserLocation = { lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy };
     const lngLat = [coords.longitude, coords.latitude];
     const isFirstFix = !userLocationMarker;
@@ -3351,29 +4211,9 @@ async function drawOSRMRoute(fromCoords, toCoords) {
         const built = buildRoutePath(route.geometry, fromCoords, toCoords);
         const osrmResult = { distance: route.distance, duration: route.duration, mode: isDrive ? 'drive' : 'walk' };
 
-        // Shortcut fallback (walk only): OSM footway gaps make the router loop
-        // around roads while pedestrians cut straight across. When the detour
-        // ratio is bad, offer a direct beeline — default-selected. Self-retires
-        // once the missing footways are mapped in OSM (ratio stops triggering).
-        routeShortcut = null;
-        hideShortcutToggle();
-        if (!isDrive) {
-            const bee = haversineM(fromCoords, toCoords);
-            if (bee > 0 && bee <= CONFIG.route.shortcutMaxM && route.distance > bee * CONFIG.route.shortcutRatio) {
-                const dGeo = { type: 'LineString', coordinates: [[fromCoords[1], fromCoords[0]], [toCoords[1], toCoords[0]]] };
-                routeShortcut = {
-                    osrm: { geo: built.main, path: built.path, result: osrmResult },
-                    direct: { geo: dGeo, path: dGeo.coordinates, result: { distance: bee, duration: bee / CONFIG.route.shortcutWalkMps, mode: 'walk' } },
-                    active: 'direct',
-                };
-                selectRoutePath('direct');
-                return Object.assign({}, routeShortcut.direct.result, { via: 'terus' });
-            }
-        }
         renderRouteGeometry(built.main, built.path);
-        const result = Object.assign({}, osrmResult, { via: null });
-        updateDirectionsRouteInfo(result);
-        return result;
+        updateDirectionsRouteInfo(osrmResult);
+        return osrmResult;
     } catch (err) {
         console.warn('Route fetch failed:', err);
         return null;
@@ -3390,43 +4230,6 @@ function renderRouteGeometry(geo, path) {
         startRouteAnimation();
         buildRouteDot(path);
     }
-}
-
-// Shortcut toggle (walk only): single source shows the ACTIVE path; the
-// buttons carry both distances so the comparison survives without a second layer.
-function renderShortcutToggle() {
-    const box = document.getElementById('directions-shortcut');
-    const sc = routeShortcut;
-    if (!box) return;
-    if (!sc) { box.innerHTML = ''; box.style.display = 'none'; return; }
-    box.style.display = '';
-    box.innerHTML =
-        `<div class="directions-shortcut-label">Pilih laluan:</div>` +
-        `<div class="directions-shortcut-row">` +
-        `<button data-which="direct" class="${sc.active === 'direct' ? 'active' : ''}">Laluan terus · ${formatDist(sc.direct.result.distance)}</button>` +
-        `<button data-which="osrm" class="${sc.active === 'osrm' ? 'active' : ''}">Ikut jalan · ${formatDist(sc.osrm.result.distance)}</button>` +
-        `</div>`;
-    box.querySelectorAll('button[data-which]').forEach(btn => {
-        btn.addEventListener('click', () => selectRoutePath(btn.dataset.which));
-    });
-}
-
-function hideShortcutToggle() {
-    const box = document.getElementById('directions-shortcut');
-    if (!box) return;
-    box.innerHTML = '';
-    box.style.display = 'none';
-}
-
-function selectRoutePath(which) {
-    const sc = routeShortcut;
-    if (!sc || (which !== 'osrm' && which !== 'direct')) return;
-    sc.active = which;
-    const useDirect = which === 'direct';
-    const pick = useDirect ? sc.direct : sc.osrm;
-    renderRouteGeometry(pick.geo, pick.path);
-    updateDirectionsRouteInfo(Object.assign({}, pick.result, { via: useDirect ? 'terus' : 'jalan' }));
-    renderShortcutToggle();
 }
 
 // Marching-ants crawl on the white dash overlay. MapLibre has no dash-offset,
@@ -3583,8 +4386,6 @@ function clearRoute() {
     stopRouteAnimation();
     clearRouteDot();
     routeGeoJSON = null;
-    routeShortcut = null;
-    hideShortcutToggle();
     try {
         if (map && map.getSource('osrm-route')) {
             map.getSource('osrm-route').setData({ type: 'FeatureCollection', features: [] });
@@ -3639,11 +4440,12 @@ function updateDirectionsRouteInfo(result) {
     if (!infoEl) return;
     if (result === 'loading') {
         infoEl.textContent = 'Mengira jarak...';
+    } else if (result === 'too-far') {
+        infoEl.textContent = 'Laluan di luar kawasan kampus.';
     } else if (result === null) {
         infoEl.textContent = '';
     } else {
-        const via = result.via === 'terus' ? ' · laluan terus' : (result.via === 'jalan' ? ' · ikut jalan' : '');
-        infoEl.textContent = `${(result.distance / 1000).toFixed(1)} km · ${Math.round(result.duration / 60)} minit (${result.mode === 'drive' ? 'memandu' : 'jalan kaki'})${via}`;
+        infoEl.textContent = `${(result.distance / 1000).toFixed(1)} km · ${Math.round(result.duration / 60)} minit (${result.mode === 'drive' ? 'memandu' : 'jalan kaki'})`;
     }
 }
 
@@ -3672,7 +4474,7 @@ function renderDirectionsExternal() {
     if (!links) { box.innerHTML = ''; box.style.display = 'none'; return; }
     box.style.display = '';
     box.innerHTML =
-        `<div class="directions-external-label">Tidak berpuas hati? Buka di:</div>` +
+        `<div class="directions-external-label">${directionsTooFar ? 'Laluan jauh — teruskan di:' : 'Tidak berpuas hati? Buka di:'}</div>` +
         `<div class="directions-external-row">` +
         `<a href="${links.google}" target="_blank" rel="noopener"><img class="external-maps-icon" src="/media/logo/SVG/svg-lower/google-map.svg" alt="Google Maps"><span>Google</span></a>` +
         `<a href="${links.apple}" target="_blank" rel="noopener"><img class="external-maps-icon" src="/media/logo/SVG/svg-lower/apple-map.svg" alt="Apple Maps"><span>Apple</span></a>` +
@@ -3682,10 +4484,25 @@ function renderDirectionsExternal() {
 
 async function maybeComputeRoute() {
     if (!directionsStart || !directionsEnd || !directionsStart.coords || !directionsEnd.coords) {
+        directionsTooFar = false;
         clearRoute();
         updateDirectionsRouteInfo(null);
         return;
     }
+    // Campus range: either endpoint further than maxInAppM from the boundary
+    // skips in-app routing in BOTH modes — external providers take over.
+    const farthest = Math.max(
+        distOutsideCampusM(directionsStart.coords[0], directionsStart.coords[1]),
+        distOutsideCampusM(directionsEnd.coords[0], directionsEnd.coords[1])
+    );
+    if (farthest > CONFIG.route.maxInAppM) {
+        directionsTooFar = true;
+        clearRoute();
+        updateDirectionsRouteInfo('too-far');
+        renderDirectionsExternal();
+        return;
+    }
+    directionsTooFar = false;
     updateDirectionsRouteInfo('loading');
     const result = await drawOSRMRoute(directionsStart.coords, directionsEnd.coords);
     if (!result) {
@@ -3741,6 +4558,14 @@ async function resolveGpsPoint(field) {
 
     navigator.geolocation.getCurrentPosition(
         (pos) => {
+            // Outside-campus fix can never start an in-app route — same gate
+            // as the blue dot; the two-line notice says where to go instead.
+            if (!isLngLatInsideCampus(pos.coords.longitude, pos.coords.latitude)) {
+                if (input) input.value = '';
+                setDirectionsField(field, null);
+                showToast('Anda berada di luar kampus', 'Peta ini hanya menunjukkan lokasi GPS anda di dalam kampus.');
+                return;
+            }
             setDirectionsField(field, {
                 type: 'gps',
                 coords: [pos.coords.latitude, pos.coords.longitude],
@@ -3778,11 +4603,25 @@ function renderDirectionsResults(term, field) {
         matchingLocations.slice(0, 12).forEach(loc => {
             if (otherField && otherField.type === 'location' && otherField.id === loc.id) return;
             const matchedAlias = getMatchedAlias(loc, term);
+            const matchedSub = getMatchedSubplace(loc, term);
+            const metaBits = [];
+            if (loc.gender && String(loc.gender).trim()) metaBits.push(escapeHtml(String(loc.gender).trim()));
+            const fac = facultyLabel(loc.fakulti);
+            if (fac) metaBits.push(escapeHtml(fac));
+            const snip = detailSnippet(loc);
+            let subLine = '';
+            if (matchedSub && loc._sections) {
+                const titles = loc._sections.sections.map(s => s.title === matchedSub ? `<strong>${escapeHtml(s.title)}</strong>` : escapeHtml(s.title));
+                subLine = `<div class="result-subplace">Sub lokasi di sini: ${titles.join(' / ')}</div>`;
+            }
             html += `
                 <div class="search-result-item location" data-type="location" data-id="${loc.id}">
                     <div class="result-content">
                         <div class="result-title">${loc.number}: ${loc.place}${loc.shortForm ? ' (' + loc.shortForm + ')' : ''}</div>
                         <div class="result-subtitle">${loc.locationType || ''}</div>
+                        ${snip ? `<div class="result-detail">${escapeHtml(snip)}</div>` : ''}
+                        ${metaBits.length ? `<div class="result-detail">${metaBits.join(' · ')}</div>` : ''}
+                        ${subLine}
                         ${matchedAlias ? `<div class="result-alias">Juga dikenali sebagai '${matchedAlias}'</div>` : ''}
                     </div>
                 </div>
@@ -4097,6 +4936,7 @@ function initMap() {
             showAllLocations(true, false);
             handleDeepLink();
             maybeTestRoute();
+            maybeTestCoordinate();
             bootDataReady = true;
             maybeHideBootLoader();
             updateDebugChip();
@@ -4229,6 +5069,45 @@ function campusMaxBounds() {
         if (c[1] > maxLat) maxLat = c[1];
     });
     return [[minLng - buf, minLat - buf], [maxLng + buf, maxLat + buf]];
+}
+
+// True polygon check against the campus ring ([lng,lat] ray-cast).
+// Falls back to TRUE while the boundary hasn't loaded yet — never block GPS
+// on a missing file; the bbox box-check in coordsOutsideCampus still guards the lock.
+function isLngLatInsideCampus(lng, lat) {
+    const ring = campusRingLngLat();
+    if (!ring) return true;
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const xi = ring[i][0], yi = ring[i][1];
+        const xj = ring[j][0], yj = ring[j][1];
+        if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
+}
+
+// Meters from the campus boundary; 0 when inside (or boundary not loaded).
+// Campus coords are [lat, lng]. Equirectangular point-segment distance.
+function distOutsideCampusM(lat, lng) {
+    const ring = campusRingLngLat();
+    if (!ring) return 0;
+    if (isLngLatInsideCampus(lng, lat)) return 0;
+    const kx = 111320 * Math.cos(lat * Math.PI / 180);
+    const ky = 110540;
+    const px = lng * kx, py = lat * ky;
+    let best2 = Infinity;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const ax = ring[j][0] * kx - px, ay = ring[j][1] * ky - py;
+        const bx = ring[i][0] * kx - px, by = ring[i][1] * ky - py;
+        const dx = bx - ax, dy = by - ay;
+        const L2 = dx * dx + dy * dy;
+        let t = L2 ? (-(ax * dx + ay * dy) / L2) : 0;
+        if (t < 0) t = 0; else if (t > 1) t = 1;
+        const ex = ax + t * dx, ey = ay + t * dy;
+        const d2 = ex * ex + ey * ey;
+        if (d2 < best2) best2 = d2;
+    }
+    return Math.sqrt(best2);
 }
 
 // Campus coords are [lat, lng]. True when the point falls outside the lock box.
