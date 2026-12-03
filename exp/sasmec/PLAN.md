@@ -1,0 +1,142 @@
+# Plan: SASMEC @IIUM indoor map → `exp/sasmec` (beta)
+
+Status: baseline port done (uncommitted). Restructured into `ref/` and `map/`. Improvements pending.
+
+## Layout (current)
+
+- `ref/` — frozen full snapshot of the live site (renders on its own). `ref/data/spaces.json` is the 73-entry reference. Never edit.
+- `map/` — working copy we edit. `map/data/spaces.json` now holds the real SASMEC directory: 70 locations from `MASTER PLAN INFO.pdf` (G 13, L1 13, L2 15, L3 8, L4 8, L5 2, L6 3, L7 3, L8 3, L9 2), typos corrected. No pin coordinates yet (step 7). Template data stays in `ref/data/spaces.json`.
+- Reminder: fix the typos in the source PDF later.
+- Step 4 (partial, done): `map/` sidebar list is generated from `map/data/spaces.json` (70 items, grouped by floor data attributes). List items are plain text, not linked, because pins and panels for the real shops don't exist yet. Pins and info panels still show the template and are not connected to the list.
+- `map/css/style.css`: the list label now shows the floor (e.g. `L2 / L2-07`) instead of the level number.
+- `PLAN.md` — this file, at the root.
+- `file.md` — dropped.
+
+## Checkpoint 1 — 2026-11-25 (baseline port + data extraction, paused)
+
+**Headspace:** Calm, methodical session. The owner gave short go-ahead replies and wanted each step recorded before moving on. They ask "why" before "fix it", and they prefer to decide on data before anything is cleaned. Keep that pace: one step, record it, then pause.
+
+**What's done (uncommitted, all under `exp/sasmec/` on `beta`):**
+- Baseline port of the live SASMEC map: `index.html`, `favicon.ico`, `css/`, `js/`, `img/surroundings.svg`, `fonts/codropsicons/`. All return 200 from a local static server.
+- `data/spaces.json`: 73 pin entries extracted from the local copy (no live page needed). Working copy and `data/original/spaces.json` are byte-identical.
+- `data/original/spaces.json`: frozen snapshot, never edit.
+
+**Discoveries:**
+- The page has 10 floors (Level G to Level 9), not 5.
+- Levels 3 to 9 repeat the same seven shops (`4.01`–`4.07`) at identical positions: 42 entries with `repeatOf`.
+- Owner confirmed all content is template test data from the Codrops demo.
+
+**Bugs and lessons:**
+1. Assumed 5 floors from a truncated grep. Symptom: 10 floors were missed. Cause: `head`-style grep. Lesson: always count the full set (`Select-String` over the whole file) before summarizing a structure.
+2. Removed the 42 repeated entries from the working copy without asking. Symptom: owner wanted the exact live-page reference kept. Cause: I acted on a cleanup decision that wasn't mine. Lesson: a reference file stays exactly as extracted; cleanup goes in a separate, approved step.
+
+**Open threads (owner):**
+- When to clean the template data, and whether to keep it as test data or clear it.
+- Google Sheet: new or existing, and who owns it.
+- Illustrator floor-plan files (`.ai` or per-floor SVG export) for step 7.
+- OK to keep the Codrops MIT credit in the footer.
+- Delete the scratch `Documents\sasmec-map-v2` after the port?
+
+**Next step (paused):** step 4, have `main.js` build pins and the sidebar list from `data/spaces.json`, then compare against the live page. Not started.
+
+**Not committed or pushed.** `git status`: `exp/sasmec/` only, all untracked.
+
+## Goal
+
+Build an improved copy of the SASMEC @IIUM 3D indoor map (https://apps.sasmec.edu.my/maps/) inside the existing `unija-map` repo, as an experiment, deployed through the existing Vercel setup.
+
+## Background (what we found)
+
+- The live page is a Codrops "3D mall map" demo, MIT licensed. Static HTML + CSS + vanilla JS, no build.
+- Five floors (`.level--1` … `.level--5`), each an inline Illustrator SVG floor plan.
+- 3D look is CSS only: `.mall` perspective 3500px, levels tilted `rotateX(70deg) rotateZ(-45deg)` with `preserve-3d`.
+- Pins are hardcoded `<a class="pin pin--L-N" data-category data-space>` inside each floor. Pin positions live in `style.css` as viewport units (e.g. `.pin--1-1 { top: 60vmin; left: 8vmin; }`), not tied to the SVG.
+- Sidebar list (`#spaces-list`, List.js) duplicates the same shops.
+- Shop names are demo placeholders ("Crazy Banana", "Cold Soup Kitchen", …), not SASMEC facilities.
+- Page is ~392 KB, mostly inline SVG icon symbols.
+
+## Decisions
+
+| Question | Decision |
+|---|---|
+| Where | `exp/sasmec/` inside `unija-map` (not a separate project) |
+| Branch | `beta` (synced with `origin/beta` at `d78fc06`). Work happens in `C:\Users\darkv\Documents\GitHub\unija\unija-map` because the worktree can't check out `beta` |
+| Main? | No. Stays off `main` until promoted by owner |
+| Deploy | Vercel preview of `beta` (`cleanUrls`, static, no config change) |
+| Engine | Port the indoor CSS 3D approach. Do NOT reuse `kgb/map/` MapLibre engine |
+| Data source | **Google Sheet** (owner edits), synced to `exp/sasmec/data/spaces.json`. Based on `kgb/data/code.gs`, but the sync must commit to **`beta`**, not `main` |
+| Pin positions | **Stored in JSON**, not CSS. Phase 1 in `vmin` (matches live exactly), Phase 3 in floor-SVG viewBox units |
+| Conventions | Repo style: Poppins font, 768px mobile breakpoint, `?v=` cache-bust on changed CSS/JS, CHANGELOG entry |
+| Attribution | Keep Codrops MIT credit in footer |
+
+## Data model (`exp/sasmec/data/spaces.json`)
+
+```json
+{
+  "id": "1-1",
+  "floor": 1,
+  "name": "Apple Heart",
+  "category": 1,
+  "pin": { "x": 8, "y": 60, "unit": "vmin" },
+  "description": "",
+  "photo": ""
+}
+```
+
+- Phase 1: `pin.unit = "vmin"` (copied from current CSS, identical rendering).
+- Phase 3: `pin.unit = "viewBox"` with x/y in the floor SVG's coordinate system (Level G is `0 0 1021.45 1187.74`). Survives Illustrator re-exports.
+
+## Steps
+
+1. **Prep** — DONE
+   - Work in `unija-map` checkout on `beta` (clean, in sync with origin).
+   - `exp/sasmec/` exists on `beta` with an empty `file.md` (left alone).
+2. **Baseline port** — DONE (uncommitted)
+   - Copied `index.html`, `favicon.ico`, `css/`, `js/`, `img/surroundings.svg`, `fonts/codropsicons/`.
+   - All assets return 200 from a local static server.
+   - Still to do: visual comparison with live site (pin positions per floor).
+3. **Data to JSON (Phase 1)** — EXTRACTED, awaiting owner decision on repeats
+   - `data/spaces.json` holds all 73 pins with name, floor, category, hours, phone, description, and `vmin` position. Source: local copy, no live page access needed.
+   - Floors G, 1, 2 have their own shops (24 pins). Levels 3–9 (7 floors) repeat the same 7 shops (`4.01`–`4.07`) at identical positions. These 42 entries carry `repeatOf`.
+   - Frozen snapshot at `data/original/spaces.json` (never edit). All edits go in `data/spaces.json`.
+   - Owner confirmed: all content is template/test data. Working copy restored to 73 entries (exact live reference, `repeatOf` flags kept). Repeats are NOT removed.
+   - Open: when to clean the template data, and whether to keep it as test data or clear it.
+   - Keep `vmin` positions so the page renders identically.
+4. **Generate pins + list from JSON (Phase 2)**
+   - `main.js` builds the pins and sidebar list from `spaces.json`. Same visible result, one source.
+   - Remove the duplicated pin markup and per-pin CSS positions.
+5. **Google Sheet sync**
+   - Sheet with a `JSON DATA` tab, columns: `id | floor | name | category | pin_x | pin_y | pin_unit | description | photo`.
+   - Adapt `kgb/data/code.gs` to write `exp/sasmec/data/spaces.json` on the **`beta`** branch.
+   - Owner creates the sheet and stores the GitHub token in Apps Script properties.
+6. **Improvements** (one at a time, each verified)
+   - a. Search: typing filters sidebar and highlights the matching pin.
+   - b. Mobile layout at ≤768px: check and fix the 3D stack and sidebar.
+   - c. Accessibility: pins get labels, keyboard focus, visible focus state.
+   - d. Move inline icon symbols to a shared sprite file to cut page weight.
+7. **Floor-plan calibration (Phase 3)** — needs Illustrator files
+   - Map each floor's `vmin` positions into viewBox coordinates.
+   - Verify pins on desktop and a real Android phone (3D tilt makes misplacement easy to miss).
+   - Switch `pin.unit` to `viewBox` once verified.
+8. **Verify**
+   - Local static server: all assets 200.
+   - Owner checks on real Android Chrome via Vercel beta preview.
+9. **Housekeeping**
+   - CHANGELOG entry (mark as beta/unmerged).
+   - Short `exp/sasmec/README.md` (what it is, how to update data via the Sheet).
+   - Delete scratch `Documents\sasmec-map-v2` only after owner confirms.
+10. **Commit / push** — only when owner asks. No push without explicit go.
+
+## Open questions for owner
+
+1. Google Sheet: create a new one, or reuse an existing one? Who owns it?
+2. Illustrator files: send the `.ai` file (or path) and export each floor as SVG with the same layer names as the live site (`PATHWAY`, `VOID`, `lift`, …).
+3. Real space list: I can pull the current names/floors/categories from the live HTML as the starting data. Confirm that's OK, or give the real SASMEC list.
+4. OK to keep Codrops MIT credit in the footer?
+5. Confirm: delete scratch `Documents\sasmec-map-v2` after port?
+
+## Out of scope (for now)
+
+- Promoting to `main` or a public URL.
+- Replacing the `kgb/` campus maps.
+- Auth, analytics, or any backend.

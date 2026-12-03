@@ -1,0 +1,1070 @@
+{
+  "source": "Extracted from apps.sasmec.edu.my/maps (Codrops demo content, placeholder names)",
+  "note": "Entries with repeatOf are the same shop repeated on another floor in the source; confirm before use.",
+  "spaces": [
+    {
+      "space": "1.01",
+      "floor": "G",
+      "name": "Apple Heart",
+      "category": 1,
+      "pin": {
+        "x": 8,
+        "y": 60,
+        "unit": "vmin"
+      },
+      "hours": "6:30AM — 11:30PM",
+      "phone": "(0) 66 5738902",
+      "description": "Burdock celery - salsify, tomatillo. Bitter gourd horseradish leaves radicchio, celeriac miner's lettuce kurrat arugula fluted pumpkin turnip, arracacha water spinach nopal."
+    },
+    {
+      "space": "1.02",
+      "floor": "G",
+      "name": "Crazy Banana",
+      "category": 1,
+      "pin": {
+        "x": 15,
+        "y": 15,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 10:30PM",
+      "phone": "(0) 66 7822786",
+      "description": "Malva verticillata cichorium intybus zingiber officinale. Capsicum annuum Grossum group amorphophallus_paeoniifolius celosia argentea. Brassica oleracea Acephala group brassica rapa pervidis or komatsuna group plectranthus spp."
+    },
+    {
+      "space": "1.03",
+      "floor": "G",
+      "name": "Folding Life",
+      "category": 2,
+      "pin": {
+        "x": 88,
+        "y": 15,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 10:30PM",
+      "phone": "(0) 66 2385641",
+      "description": "Brassica rapa Pekinensis group crassocephalum spp ipomoea aquatica. Brassica napus Napobrassica group pachyrhizus ahipa."
+    },
+    {
+      "space": "1.04",
+      "floor": "G",
+      "name": "Dress me not",
+      "category": 3,
+      "pin": {
+        "x": 77,
+        "y": 40,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 10:30PM",
+      "phone": "(0) 66 7830091",
+      "description": "Glycine max tarhui, chocho arachis hypogaea. Barbarea verna cucurbita spp, eruca sativa dioscorea spp solanum lycopersicum var telfairia occidentalis."
+    },
+    {
+      "space": "1.05",
+      "floor": "G",
+      "name": "Meditation Garden",
+      "category": 4,
+      "pin": {
+        "x": 38,
+        "y": 33,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 10:30PM",
+      "phone": "(0) 66 6653929",
+      "description": "Vernonia calvoana. Talinum fruticosum celosia argentea manihot esculenta beta vulgaris subsp maritima lathyrus tuberosus. Vigna acontifolia amorphophallus_paeoniifolius canna spp valerianella locusta."
+    },
+    {
+      "space": "1.06",
+      "floor": "G",
+      "name": "Seed of Life",
+      "category": 1,
+      "pin": {
+        "x": 27,
+        "y": 6,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 10:30PM",
+      "phone": "(0) 66 8988650",
+      "description": "Ullucus tuberosus psoralea esculenta; brassica rapa chinensis group - cichorium intybus. Pisum sativum inula crithmoides brassica napus napobrassica group brassica oleracea taraxacum officinale."
+    },
+    {
+      "space": "1.07",
+      "floor": "G",
+      "name": "Raw Delight",
+      "category": 1,
+      "pin": {
+        "x": 61,
+        "y": 36,
+        "unit": "vmin"
+      },
+      "hours": "6:30AM — 09:00PM",
+      "phone": "(0) 66 9121341",
+      "description": "Brassica rapa Chinensis group dioscorea spp brassica rapa pekinensis and chinensis groups brassica oleracea pachyrhizus erosus."
+    },
+    {
+      "space": "1.08",
+      "floor": "G",
+      "name": "The Wizard",
+      "category": 1,
+      "pin": {
+        "x": 59,
+        "y": 9,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 10:30PM",
+      "phone": "(0) 66 8976773",
+      "description": "Acmella oleracea brassica rapa chinensis group apios americana taraxacum officinale brassica rapa pekinensis group."
+    },
+    {
+      "space": "1.09",
+      "floor": "G",
+      "name": "Smoothies & Soul",
+      "category": 1,
+      "pin": {
+        "x": 51,
+        "y": 8,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 10:30PM",
+      "phone": "(0) 66 6577439",
+      "description": "Broccoli Rabe kale, beetroot lettuce. Daikon chickweed leek tomatillo, beetroot cress west indian gherkin ricebean black-eyed pea fat hen moth bean! Chard lotus root scallion jícama; ulluco."
+    },
+    {
+      "space": "2.01",
+      "floor": "1",
+      "name": "Grilled Chipotle",
+      "category": 1,
+      "pin": {
+        "x": 22,
+        "y": 7,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 11:30PM",
+      "phone": "(0) 66 9866756",
+      "description": "Summer purslane horseradish catsear kurrat, winter melon bitter gourd. Tomato, florence fennel; garden rocket;"
+    },
+    {
+      "space": "2.02",
+      "floor": "1",
+      "name": "Rocketship Tech",
+      "category": 2,
+      "pin": {
+        "x": 5,
+        "y": 39,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 11:30PM",
+      "phone": "(0) 66 4539810",
+      "description": "Salsify garlic scallion manioc plectranthus summer purslane water chestnut cucumber radish garlic. Daikon winter melon moth bean."
+    },
+    {
+      "space": "2.03",
+      "floor": "1",
+      "name": "Which Bug?",
+      "category": 2,
+      "pin": {
+        "x": 84,
+        "y": 21,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 10:30PM",
+      "phone": "(0) 66 8865001",
+      "description": "Sorrel garlic pigeon pea fava bean radish scorzonera lentil. Black-eyed pea samphire sorrel; lotus root arracacha lima bean celeriac chinese artichoke okra."
+    },
+    {
+      "space": "2.04",
+      "floor": "1",
+      "name": "Cognitio",
+      "category": 3,
+      "pin": {
+        "x": 53,
+        "y": 39,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 11:30PM",
+      "phone": "(0) 66 6738982",
+      "description": "Samphire chaya camas chickweed rutabaga. Soko pumpkin; miner's lettuce ulluco arugula. Peanut jícama spinach taro squash soko tepary bean, bok choy."
+    },
+    {
+      "space": "2.05",
+      "floor": "1",
+      "name": "The Eggplanthead",
+      "category": 1,
+      "pin": {
+        "x": 50,
+        "y": 14,
+        "unit": "vmin"
+      },
+      "hours": "9:00AM — 11:30PM",
+      "phone": "(0) 66 7846729",
+      "description": "Ahipa yacón mustard fat hen fava bean mung bean, leek; beetroot - prussian asparagus."
+    },
+    {
+      "space": "2.06",
+      "floor": "1",
+      "name": "Superfood",
+      "category": 1,
+      "pin": {
+        "x": 15,
+        "y": 60,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 10:30PM",
+      "phone": "(0) 66 5630098",
+      "description": "Mizuna greens; epazote tigernut chard - common bean! Radish chickweed, garden rocket, chickweed, gobo dolichos bean corn salad."
+    },
+    {
+      "space": "2.07",
+      "floor": "1",
+      "name": "No Princess",
+      "category": 3,
+      "pin": {
+        "x": 37,
+        "y": 34,
+        "unit": "vmin"
+      },
+      "hours": "6:30AM — 10:30PM",
+      "phone": "(0) 66 6650989",
+      "description": "Ensete endive fiddlehead endive kurrat - gobo, black-eyed pea bitter gourd pignut. Winter melon swiss chard beet greens fiddlehead; guar."
+    },
+    {
+      "space": "2.08",
+      "floor": "1",
+      "name": "Tool Exchange",
+      "category": 3,
+      "pin": {
+        "x": 74,
+        "y": 52,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 07:30PM",
+      "phone": "(0) 66 4409098",
+      "description": "Celeriac lima bean, tepary bean sweet potato or kumara nopal wild leek, elephant garlic carrot. Bitter gourd, prairie turnip tatsoi canna miner's lettuce bitterleaf lizard's tail broadleaf arrowhead gobo; swiss chard pigeon pea leaves."
+    },
+    {
+      "space": "3.01",
+      "floor": "2",
+      "name": "Oolong House",
+      "category": 1,
+      "pin": {
+        "x": 15,
+        "y": 17,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 10:30PM",
+      "phone": "(0) 66 8867298",
+      "description": "Sweet pepper; squash, parsnip sierra leone bologi peanut tomatillo. Broccoli Rabe chrysanthemum leaves florence fennel fluted pumpkin, sweet potato or kumara scallion."
+    },
+    {
+      "space": "3.02",
+      "floor": "2",
+      "name": "Enlightend Path",
+      "category": 2,
+      "pin": {
+        "x": 5,
+        "y": 42,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 10:30PM",
+      "phone": "(0) 66 7756989",
+      "description": "Glycine max tarhui, chocho valerianella locusta; cichorium endivia, cucumis sativus. Cyamopsis tetragonoloba - acmella oleracea. Lactuca sativa; cucurbita spp."
+    },
+    {
+      "space": "3.03",
+      "floor": "2",
+      "name": "What makes us walk",
+      "category": 3,
+      "pin": {
+        "x": 85,
+        "y": 19,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 10:30PM",
+      "phone": "(0) 66 8809098",
+      "description": "Valerianella locusta inula crithmoides. Nasturtium officinale; arctium lappa? Achillea millefolium eruca sativa benincasa hispida sagittaria latifolia telfairia occidentalis plantago major."
+    },
+    {
+      "space": "3.04",
+      "floor": "2",
+      "name": "Your Last Shirt",
+      "category": 3,
+      "pin": {
+        "x": 57,
+        "y": 61,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 10:30PM",
+      "phone": "(0) 66 3365784",
+      "description": "Lens culinaris vigna mungo, smallanthus sonchifolius. Cicer arietinum eruca sativa; valerianella locusta."
+    },
+    {
+      "space": "3.05",
+      "floor": "2",
+      "name": "Breathe",
+      "category": 4,
+      "pin": {
+        "x": 25,
+        "y": 58,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 10:30PM",
+      "phone": "(0) 66 4523213",
+      "description": "Physalis philadelphica. Benincasa hispida brassica napus napobrassica group lens culinaris abelmoschus esculentus."
+    },
+    {
+      "space": "3.06",
+      "floor": "2",
+      "name": "Feel the Grass",
+      "category": 4,
+      "pin": {
+        "x": 57,
+        "y": 30,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 10:30PM",
+      "phone": "(0) 66 4768590",
+      "description": "Brassica rapa Chinensis group praecitrullus fistulosus pachyrhizus ahipa. Colocasia esculenta nasturtium officinale capsicum annuum grossum group, adansonia spp, hypochaeris radicata."
+    },
+    {
+      "space": "3.07",
+      "floor": "2",
+      "name": "Star Gazer",
+      "category": 4,
+      "pin": {
+        "x": 37,
+        "y": 32,
+        "unit": "vmin"
+      },
+      "hours": "6:30AM — 9:30PM",
+      "phone": "(0) 66 4456324",
+      "description": "Cucumis anguria phaseolus coccineus lupinus mutabilis scorzonera hispanica cyperus esculentus."
+    },
+    {
+      "space": "4.01",
+      "floor": "3",
+      "name": "Cold Soup Kitchen",
+      "category": 1,
+      "pin": {
+        "x": 21,
+        "y": 55,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 11:30PM",
+      "phone": "(0) 66 6743987",
+      "description": "Manihot esculenta phytolacca americana corchorus olitorius, corchorus capsularis. Brassica rapa Pervidis or Komatsuna group dioscorea spp lepidium sativum, ipomoea aquatica - brassica rapa chinensis group spinacia oleracea. Phaseolus vulgaris macrotyloma uniflorum."
+    },
+    {
+      "space": "4.02",
+      "floor": "3",
+      "name": "Docu Dome",
+      "category": 2,
+      "pin": {
+        "x": 20,
+        "y": 18,
+        "unit": "vmin"
+      },
+      "hours": "13:00PM — 03:00AM",
+      "phone": "(0) 66 2289786",
+      "description": "Ipomoea aquatica smallanthus sonchifolius. The Docu Dome presents Sintel by the Blender Foundation."
+    },
+    {
+      "space": "4.03",
+      "floor": "3",
+      "name": "Little Artist",
+      "category": 3,
+      "pin": {
+        "x": 88,
+        "y": 21,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 10:30PM",
+      "phone": "(0) 66 9987879",
+      "description": "Brassica oleracea Gemmifera group conopodium majus. Cichorium intybus brassica rapa subsp rapa brassica oleracea gemmifera group abelmoschus esculentus phaseolus vulgaris."
+    },
+    {
+      "space": "4.04",
+      "floor": "3",
+      "name": "Sacred Symmetry",
+      "category": 4,
+      "pin": {
+        "x": 74,
+        "y": 52,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 11:00PM",
+      "phone": "(0) 66 6658940",
+      "description": "Arctium lappa scorzonera hispanica pteridium aquilinum, athyrium esculentum celosia argentea arctium lappa brassica rapa chinensis group. Cucurbita spp."
+    },
+    {
+      "space": "4.05",
+      "floor": "3",
+      "name": "Hot Tub Festival",
+      "category": 4,
+      "pin": {
+        "x": 38,
+        "y": 33,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 11:30PM",
+      "phone": "(0) 66 7843676",
+      "description": "Talinum fruticosum glycine max tarhui, chocho. Cyamopsis tetragonoloba crassocephalum spp lens culinaris. Vigna umbellata cucurbita spp vigna umbellata."
+    },
+    {
+      "space": "4.06",
+      "floor": "3",
+      "name": "Love 2 Cook",
+      "category": 2,
+      "pin": {
+        "x": 56,
+        "y": 39,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 09:00PM",
+      "phone": "(0) 66 7749036",
+      "description": "Vigna unguiculata subsp sesquipedalis vicia faba eruca sativa pisum sativum abelmoschus esculentus. Chenopodium album glycine max tarhui, chocho. Cordyline fruticosa apium graveolens sinapis alba."
+    },
+    {
+      "space": "4.07",
+      "floor": "3",
+      "name": "Permaculture Hub",
+      "category": 2,
+      "pin": {
+        "x": 10,
+        "y": 58,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 12:30PM",
+      "phone": "(0) 66 7833895",
+      "description": "Brassica oleracea phaseolus coccineus talinum fruticosum capsicum annuum cucurbita spp. Raphanus sativus Longipinnatus group cucurbita spp, moringa oleifera lathyrus sativus crithmum maritimum."
+    },
+    {
+      "space": "4.01",
+      "floor": "4",
+      "name": "Cold Soup Kitchen",
+      "category": 1,
+      "pin": {
+        "x": 21,
+        "y": 55,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 11:30PM",
+      "phone": "(0) 66 6743987",
+      "description": "Manihot esculenta phytolacca americana corchorus olitorius, corchorus capsularis. Brassica rapa Pervidis or Komatsuna group dioscorea spp lepidium sativum, ipomoea aquatica - brassica rapa chinensis group spinacia oleracea. Phaseolus vulgaris macrotyloma uniflorum.",
+      "repeatOf": "4.01 on Level 3"
+    },
+    {
+      "space": "4.02",
+      "floor": "4",
+      "name": "Docu Dome",
+      "category": 2,
+      "pin": {
+        "x": 20,
+        "y": 18,
+        "unit": "vmin"
+      },
+      "hours": "13:00PM — 03:00AM",
+      "phone": "(0) 66 2289786",
+      "description": "Ipomoea aquatica smallanthus sonchifolius. The Docu Dome presents Sintel by the Blender Foundation.",
+      "repeatOf": "4.02 on Level 3"
+    },
+    {
+      "space": "4.03",
+      "floor": "4",
+      "name": "Little Artist",
+      "category": 3,
+      "pin": {
+        "x": 88,
+        "y": 21,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 10:30PM",
+      "phone": "(0) 66 9987879",
+      "description": "Brassica oleracea Gemmifera group conopodium majus. Cichorium intybus brassica rapa subsp rapa brassica oleracea gemmifera group abelmoschus esculentus phaseolus vulgaris.",
+      "repeatOf": "4.03 on Level 3"
+    },
+    {
+      "space": "4.04",
+      "floor": "4",
+      "name": "Sacred Symmetry",
+      "category": 4,
+      "pin": {
+        "x": 74,
+        "y": 52,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 11:00PM",
+      "phone": "(0) 66 6658940",
+      "description": "Arctium lappa scorzonera hispanica pteridium aquilinum, athyrium esculentum celosia argentea arctium lappa brassica rapa chinensis group. Cucurbita spp.",
+      "repeatOf": "4.04 on Level 3"
+    },
+    {
+      "space": "4.05",
+      "floor": "4",
+      "name": "Hot Tub Festival",
+      "category": 4,
+      "pin": {
+        "x": 38,
+        "y": 33,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 11:30PM",
+      "phone": "(0) 66 7843676",
+      "description": "Talinum fruticosum glycine max tarhui, chocho. Cyamopsis tetragonoloba crassocephalum spp lens culinaris. Vigna umbellata cucurbita spp vigna umbellata.",
+      "repeatOf": "4.05 on Level 3"
+    },
+    {
+      "space": "4.06",
+      "floor": "4",
+      "name": "Love 2 Cook",
+      "category": 2,
+      "pin": {
+        "x": 56,
+        "y": 39,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 09:00PM",
+      "phone": "(0) 66 7749036",
+      "description": "Vigna unguiculata subsp sesquipedalis vicia faba eruca sativa pisum sativum abelmoschus esculentus. Chenopodium album glycine max tarhui, chocho. Cordyline fruticosa apium graveolens sinapis alba.",
+      "repeatOf": "4.06 on Level 3"
+    },
+    {
+      "space": "4.07",
+      "floor": "4",
+      "name": "Permaculture Hub",
+      "category": 2,
+      "pin": {
+        "x": 10,
+        "y": 58,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 12:30PM",
+      "phone": "(0) 66 7833895",
+      "description": "Brassica oleracea phaseolus coccineus talinum fruticosum capsicum annuum cucurbita spp. Raphanus sativus Longipinnatus group cucurbita spp, moringa oleifera lathyrus sativus crithmum maritimum.",
+      "repeatOf": "4.07 on Level 3"
+    },
+    {
+      "space": "4.01",
+      "floor": "5",
+      "name": "Cold Soup Kitchen",
+      "category": 1,
+      "pin": {
+        "x": 21,
+        "y": 55,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 11:30PM",
+      "phone": "(0) 66 6743987",
+      "description": "Manihot esculenta phytolacca americana corchorus olitorius, corchorus capsularis. Brassica rapa Pervidis or Komatsuna group dioscorea spp lepidium sativum, ipomoea aquatica - brassica rapa chinensis group spinacia oleracea. Phaseolus vulgaris macrotyloma uniflorum.",
+      "repeatOf": "4.01 on Level 3"
+    },
+    {
+      "space": "4.02",
+      "floor": "5",
+      "name": "Docu Dome",
+      "category": 2,
+      "pin": {
+        "x": 20,
+        "y": 18,
+        "unit": "vmin"
+      },
+      "hours": "13:00PM — 03:00AM",
+      "phone": "(0) 66 2289786",
+      "description": "Ipomoea aquatica smallanthus sonchifolius. The Docu Dome presents Sintel by the Blender Foundation.",
+      "repeatOf": "4.02 on Level 3"
+    },
+    {
+      "space": "4.03",
+      "floor": "5",
+      "name": "Little Artist",
+      "category": 3,
+      "pin": {
+        "x": 88,
+        "y": 21,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 10:30PM",
+      "phone": "(0) 66 9987879",
+      "description": "Brassica oleracea Gemmifera group conopodium majus. Cichorium intybus brassica rapa subsp rapa brassica oleracea gemmifera group abelmoschus esculentus phaseolus vulgaris.",
+      "repeatOf": "4.03 on Level 3"
+    },
+    {
+      "space": "4.04",
+      "floor": "5",
+      "name": "Sacred Symmetry",
+      "category": 4,
+      "pin": {
+        "x": 74,
+        "y": 52,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 11:00PM",
+      "phone": "(0) 66 6658940",
+      "description": "Arctium lappa scorzonera hispanica pteridium aquilinum, athyrium esculentum celosia argentea arctium lappa brassica rapa chinensis group. Cucurbita spp.",
+      "repeatOf": "4.04 on Level 3"
+    },
+    {
+      "space": "4.05",
+      "floor": "5",
+      "name": "Hot Tub Festival",
+      "category": 4,
+      "pin": {
+        "x": 38,
+        "y": 33,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 11:30PM",
+      "phone": "(0) 66 7843676",
+      "description": "Talinum fruticosum glycine max tarhui, chocho. Cyamopsis tetragonoloba crassocephalum spp lens culinaris. Vigna umbellata cucurbita spp vigna umbellata.",
+      "repeatOf": "4.05 on Level 3"
+    },
+    {
+      "space": "4.06",
+      "floor": "5",
+      "name": "Love 2 Cook",
+      "category": 2,
+      "pin": {
+        "x": 56,
+        "y": 39,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 09:00PM",
+      "phone": "(0) 66 7749036",
+      "description": "Vigna unguiculata subsp sesquipedalis vicia faba eruca sativa pisum sativum abelmoschus esculentus. Chenopodium album glycine max tarhui, chocho. Cordyline fruticosa apium graveolens sinapis alba.",
+      "repeatOf": "4.06 on Level 3"
+    },
+    {
+      "space": "4.07",
+      "floor": "5",
+      "name": "Permaculture Hub",
+      "category": 2,
+      "pin": {
+        "x": 10,
+        "y": 58,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 12:30PM",
+      "phone": "(0) 66 7833895",
+      "description": "Brassica oleracea phaseolus coccineus talinum fruticosum capsicum annuum cucurbita spp. Raphanus sativus Longipinnatus group cucurbita spp, moringa oleifera lathyrus sativus crithmum maritimum.",
+      "repeatOf": "4.07 on Level 3"
+    },
+    {
+      "space": "4.01",
+      "floor": "6",
+      "name": "Cold Soup Kitchen",
+      "category": 1,
+      "pin": {
+        "x": 21,
+        "y": 55,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 11:30PM",
+      "phone": "(0) 66 6743987",
+      "description": "Manihot esculenta phytolacca americana corchorus olitorius, corchorus capsularis. Brassica rapa Pervidis or Komatsuna group dioscorea spp lepidium sativum, ipomoea aquatica - brassica rapa chinensis group spinacia oleracea. Phaseolus vulgaris macrotyloma uniflorum.",
+      "repeatOf": "4.01 on Level 3"
+    },
+    {
+      "space": "4.02",
+      "floor": "6",
+      "name": "Docu Dome",
+      "category": 2,
+      "pin": {
+        "x": 20,
+        "y": 18,
+        "unit": "vmin"
+      },
+      "hours": "13:00PM — 03:00AM",
+      "phone": "(0) 66 2289786",
+      "description": "Ipomoea aquatica smallanthus sonchifolius. The Docu Dome presents Sintel by the Blender Foundation.",
+      "repeatOf": "4.02 on Level 3"
+    },
+    {
+      "space": "4.03",
+      "floor": "6",
+      "name": "Little Artist",
+      "category": 3,
+      "pin": {
+        "x": 88,
+        "y": 21,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 10:30PM",
+      "phone": "(0) 66 9987879",
+      "description": "Brassica oleracea Gemmifera group conopodium majus. Cichorium intybus brassica rapa subsp rapa brassica oleracea gemmifera group abelmoschus esculentus phaseolus vulgaris.",
+      "repeatOf": "4.03 on Level 3"
+    },
+    {
+      "space": "4.04",
+      "floor": "6",
+      "name": "Sacred Symmetry",
+      "category": 4,
+      "pin": {
+        "x": 74,
+        "y": 52,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 11:00PM",
+      "phone": "(0) 66 6658940",
+      "description": "Arctium lappa scorzonera hispanica pteridium aquilinum, athyrium esculentum celosia argentea arctium lappa brassica rapa chinensis group. Cucurbita spp.",
+      "repeatOf": "4.04 on Level 3"
+    },
+    {
+      "space": "4.05",
+      "floor": "6",
+      "name": "Hot Tub Festival",
+      "category": 4,
+      "pin": {
+        "x": 38,
+        "y": 33,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 11:30PM",
+      "phone": "(0) 66 7843676",
+      "description": "Talinum fruticosum glycine max tarhui, chocho. Cyamopsis tetragonoloba crassocephalum spp lens culinaris. Vigna umbellata cucurbita spp vigna umbellata.",
+      "repeatOf": "4.05 on Level 3"
+    },
+    {
+      "space": "4.06",
+      "floor": "6",
+      "name": "Love 2 Cook",
+      "category": 2,
+      "pin": {
+        "x": 56,
+        "y": 39,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 09:00PM",
+      "phone": "(0) 66 7749036",
+      "description": "Vigna unguiculata subsp sesquipedalis vicia faba eruca sativa pisum sativum abelmoschus esculentus. Chenopodium album glycine max tarhui, chocho. Cordyline fruticosa apium graveolens sinapis alba.",
+      "repeatOf": "4.06 on Level 3"
+    },
+    {
+      "space": "4.07",
+      "floor": "6",
+      "name": "Permaculture Hub",
+      "category": 2,
+      "pin": {
+        "x": 10,
+        "y": 58,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 12:30PM",
+      "phone": "(0) 66 7833895",
+      "description": "Brassica oleracea phaseolus coccineus talinum fruticosum capsicum annuum cucurbita spp. Raphanus sativus Longipinnatus group cucurbita spp, moringa oleifera lathyrus sativus crithmum maritimum.",
+      "repeatOf": "4.07 on Level 3"
+    },
+    {
+      "space": "4.01",
+      "floor": "7",
+      "name": "Cold Soup Kitchen",
+      "category": 1,
+      "pin": {
+        "x": 21,
+        "y": 55,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 11:30PM",
+      "phone": "(0) 66 6743987",
+      "description": "Manihot esculenta phytolacca americana corchorus olitorius, corchorus capsularis. Brassica rapa Pervidis or Komatsuna group dioscorea spp lepidium sativum, ipomoea aquatica - brassica rapa chinensis group spinacia oleracea. Phaseolus vulgaris macrotyloma uniflorum.",
+      "repeatOf": "4.01 on Level 3"
+    },
+    {
+      "space": "4.02",
+      "floor": "7",
+      "name": "Docu Dome",
+      "category": 2,
+      "pin": {
+        "x": 20,
+        "y": 18,
+        "unit": "vmin"
+      },
+      "hours": "13:00PM — 03:00AM",
+      "phone": "(0) 66 2289786",
+      "description": "Ipomoea aquatica smallanthus sonchifolius. The Docu Dome presents Sintel by the Blender Foundation.",
+      "repeatOf": "4.02 on Level 3"
+    },
+    {
+      "space": "4.03",
+      "floor": "7",
+      "name": "Little Artist",
+      "category": 3,
+      "pin": {
+        "x": 88,
+        "y": 21,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 10:30PM",
+      "phone": "(0) 66 9987879",
+      "description": "Brassica oleracea Gemmifera group conopodium majus. Cichorium intybus brassica rapa subsp rapa brassica oleracea gemmifera group abelmoschus esculentus phaseolus vulgaris.",
+      "repeatOf": "4.03 on Level 3"
+    },
+    {
+      "space": "4.04",
+      "floor": "7",
+      "name": "Sacred Symmetry",
+      "category": 4,
+      "pin": {
+        "x": 74,
+        "y": 52,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 11:00PM",
+      "phone": "(0) 66 6658940",
+      "description": "Arctium lappa scorzonera hispanica pteridium aquilinum, athyrium esculentum celosia argentea arctium lappa brassica rapa chinensis group. Cucurbita spp.",
+      "repeatOf": "4.04 on Level 3"
+    },
+    {
+      "space": "4.05",
+      "floor": "7",
+      "name": "Hot Tub Festival",
+      "category": 4,
+      "pin": {
+        "x": 38,
+        "y": 33,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 11:30PM",
+      "phone": "(0) 66 7843676",
+      "description": "Talinum fruticosum glycine max tarhui, chocho. Cyamopsis tetragonoloba crassocephalum spp lens culinaris. Vigna umbellata cucurbita spp vigna umbellata.",
+      "repeatOf": "4.05 on Level 3"
+    },
+    {
+      "space": "4.06",
+      "floor": "7",
+      "name": "Love 2 Cook",
+      "category": 2,
+      "pin": {
+        "x": 56,
+        "y": 39,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 09:00PM",
+      "phone": "(0) 66 7749036",
+      "description": "Vigna unguiculata subsp sesquipedalis vicia faba eruca sativa pisum sativum abelmoschus esculentus. Chenopodium album glycine max tarhui, chocho. Cordyline fruticosa apium graveolens sinapis alba.",
+      "repeatOf": "4.06 on Level 3"
+    },
+    {
+      "space": "4.07",
+      "floor": "7",
+      "name": "Permaculture Hub",
+      "category": 2,
+      "pin": {
+        "x": 10,
+        "y": 58,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 12:30PM",
+      "phone": "(0) 66 7833895",
+      "description": "Brassica oleracea phaseolus coccineus talinum fruticosum capsicum annuum cucurbita spp. Raphanus sativus Longipinnatus group cucurbita spp, moringa oleifera lathyrus sativus crithmum maritimum.",
+      "repeatOf": "4.07 on Level 3"
+    },
+    {
+      "space": "4.01",
+      "floor": "8",
+      "name": "Cold Soup Kitchen",
+      "category": 1,
+      "pin": {
+        "x": 21,
+        "y": 55,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 11:30PM",
+      "phone": "(0) 66 6743987",
+      "description": "Manihot esculenta phytolacca americana corchorus olitorius, corchorus capsularis. Brassica rapa Pervidis or Komatsuna group dioscorea spp lepidium sativum, ipomoea aquatica - brassica rapa chinensis group spinacia oleracea. Phaseolus vulgaris macrotyloma uniflorum.",
+      "repeatOf": "4.01 on Level 3"
+    },
+    {
+      "space": "4.02",
+      "floor": "8",
+      "name": "Docu Dome",
+      "category": 2,
+      "pin": {
+        "x": 20,
+        "y": 18,
+        "unit": "vmin"
+      },
+      "hours": "13:00PM — 03:00AM",
+      "phone": "(0) 66 2289786",
+      "description": "Ipomoea aquatica smallanthus sonchifolius. The Docu Dome presents Sintel by the Blender Foundation.",
+      "repeatOf": "4.02 on Level 3"
+    },
+    {
+      "space": "4.03",
+      "floor": "8",
+      "name": "Little Artist",
+      "category": 3,
+      "pin": {
+        "x": 88,
+        "y": 21,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 10:30PM",
+      "phone": "(0) 66 9987879",
+      "description": "Brassica oleracea Gemmifera group conopodium majus. Cichorium intybus brassica rapa subsp rapa brassica oleracea gemmifera group abelmoschus esculentus phaseolus vulgaris.",
+      "repeatOf": "4.03 on Level 3"
+    },
+    {
+      "space": "4.04",
+      "floor": "8",
+      "name": "Sacred Symmetry",
+      "category": 4,
+      "pin": {
+        "x": 74,
+        "y": 52,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 11:00PM",
+      "phone": "(0) 66 6658940",
+      "description": "Arctium lappa scorzonera hispanica pteridium aquilinum, athyrium esculentum celosia argentea arctium lappa brassica rapa chinensis group. Cucurbita spp.",
+      "repeatOf": "4.04 on Level 3"
+    },
+    {
+      "space": "4.05",
+      "floor": "8",
+      "name": "Hot Tub Festival",
+      "category": 4,
+      "pin": {
+        "x": 38,
+        "y": 33,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 11:30PM",
+      "phone": "(0) 66 7843676",
+      "description": "Talinum fruticosum glycine max tarhui, chocho. Cyamopsis tetragonoloba crassocephalum spp lens culinaris. Vigna umbellata cucurbita spp vigna umbellata.",
+      "repeatOf": "4.05 on Level 3"
+    },
+    {
+      "space": "4.06",
+      "floor": "8",
+      "name": "Love 2 Cook",
+      "category": 2,
+      "pin": {
+        "x": 56,
+        "y": 39,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 09:00PM",
+      "phone": "(0) 66 7749036",
+      "description": "Vigna unguiculata subsp sesquipedalis vicia faba eruca sativa pisum sativum abelmoschus esculentus. Chenopodium album glycine max tarhui, chocho. Cordyline fruticosa apium graveolens sinapis alba.",
+      "repeatOf": "4.06 on Level 3"
+    },
+    {
+      "space": "4.07",
+      "floor": "8",
+      "name": "Permaculture Hub",
+      "category": 2,
+      "pin": {
+        "x": 10,
+        "y": 58,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 12:30PM",
+      "phone": "(0) 66 7833895",
+      "description": "Brassica oleracea phaseolus coccineus talinum fruticosum capsicum annuum cucurbita spp. Raphanus sativus Longipinnatus group cucurbita spp, moringa oleifera lathyrus sativus crithmum maritimum.",
+      "repeatOf": "4.07 on Level 3"
+    },
+    {
+      "space": "4.01",
+      "floor": "9",
+      "name": "Cold Soup Kitchen",
+      "category": 1,
+      "pin": {
+        "x": 21,
+        "y": 55,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 11:30PM",
+      "phone": "(0) 66 6743987",
+      "description": "Manihot esculenta phytolacca americana corchorus olitorius, corchorus capsularis. Brassica rapa Pervidis or Komatsuna group dioscorea spp lepidium sativum, ipomoea aquatica - brassica rapa chinensis group spinacia oleracea. Phaseolus vulgaris macrotyloma uniflorum.",
+      "repeatOf": "4.01 on Level 3"
+    },
+    {
+      "space": "4.02",
+      "floor": "9",
+      "name": "Docu Dome",
+      "category": 2,
+      "pin": {
+        "x": 20,
+        "y": 18,
+        "unit": "vmin"
+      },
+      "hours": "13:00PM — 03:00AM",
+      "phone": "(0) 66 2289786",
+      "description": "Ipomoea aquatica smallanthus sonchifolius. The Docu Dome presents Sintel by the Blender Foundation.",
+      "repeatOf": "4.02 on Level 3"
+    },
+    {
+      "space": "4.03",
+      "floor": "9",
+      "name": "Little Artist",
+      "category": 3,
+      "pin": {
+        "x": 88,
+        "y": 21,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 10:30PM",
+      "phone": "(0) 66 9987879",
+      "description": "Brassica oleracea Gemmifera group conopodium majus. Cichorium intybus brassica rapa subsp rapa brassica oleracea gemmifera group abelmoschus esculentus phaseolus vulgaris.",
+      "repeatOf": "4.03 on Level 3"
+    },
+    {
+      "space": "4.04",
+      "floor": "9",
+      "name": "Sacred Symmetry",
+      "category": 4,
+      "pin": {
+        "x": 74,
+        "y": 52,
+        "unit": "vmin"
+      },
+      "hours": "8:30AM — 11:00PM",
+      "phone": "(0) 66 6658940",
+      "description": "Arctium lappa scorzonera hispanica pteridium aquilinum, athyrium esculentum celosia argentea arctium lappa brassica rapa chinensis group. Cucurbita spp.",
+      "repeatOf": "4.04 on Level 3"
+    },
+    {
+      "space": "4.05",
+      "floor": "9",
+      "name": "Hot Tub Festival",
+      "category": 4,
+      "pin": {
+        "x": 38,
+        "y": 33,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 11:30PM",
+      "phone": "(0) 66 7843676",
+      "description": "Talinum fruticosum glycine max tarhui, chocho. Cyamopsis tetragonoloba crassocephalum spp lens culinaris. Vigna umbellata cucurbita spp vigna umbellata.",
+      "repeatOf": "4.05 on Level 3"
+    },
+    {
+      "space": "4.06",
+      "floor": "9",
+      "name": "Love 2 Cook",
+      "category": 2,
+      "pin": {
+        "x": 56,
+        "y": 39,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 09:00PM",
+      "phone": "(0) 66 7749036",
+      "description": "Vigna unguiculata subsp sesquipedalis vicia faba eruca sativa pisum sativum abelmoschus esculentus. Chenopodium album glycine max tarhui, chocho. Cordyline fruticosa apium graveolens sinapis alba.",
+      "repeatOf": "4.06 on Level 3"
+    },
+    {
+      "space": "4.07",
+      "floor": "9",
+      "name": "Permaculture Hub",
+      "category": 2,
+      "pin": {
+        "x": 10,
+        "y": 58,
+        "unit": "vmin"
+      },
+      "hours": "7:30AM — 12:30PM",
+      "phone": "(0) 66 7833895",
+      "description": "Brassica oleracea phaseolus coccineus talinum fruticosum capsicum annuum cucurbita spp. Raphanus sativus Longipinnatus group cucurbita spp, moringa oleifera lathyrus sativus crithmum maritimum.",
+      "repeatOf": "4.07 on Level 3"
+    }
+  ]
+}

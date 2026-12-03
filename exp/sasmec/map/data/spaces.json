@@ -1,0 +1,706 @@
+{
+  "source": "SASMEC floor directory (MASTER PLAN INFO.pdf), names corrected for typos",
+  "note": "No pin coordinates yet (step 7, from Illustrator floor plans). No categories or contact details in source. L5-L9 share one floor layout.",
+  "spaces": [
+    {
+      "id": "G-01",
+      "floor": "G",
+      "name": "Pusat Penilaian Kehamilan",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "G-02",
+      "floor": "G",
+      "name": "Jabatan Radiologi",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "G-03",
+      "floor": "G",
+      "name": "Pejabat Pengarah & Pentadbiran",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "G-04",
+      "floor": "G",
+      "name": "Jabatan Kecemasan Trauma",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "G-05",
+      "floor": "G",
+      "name": "Musolla Baitussyifa'",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "G-06",
+      "floor": "G",
+      "name": "Pusat Kesihatan Kanak-Kanak",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "G-07",
+      "floor": "G",
+      "name": "Quality And Safety Office",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "G-08",
+      "floor": "G",
+      "name": "Pusat Jagaan Kanak-Kanak",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "G-09",
+      "floor": "G",
+      "name": "Klinik Obstetrik & Ginekologi",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "G-10",
+      "floor": "G",
+      "name": "Unit Rehabilitasi",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "G-11",
+      "floor": "G",
+      "name": "Klinik Ortopedik, Traumatologi & Rehabilitasi",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "G-12",
+      "floor": "G",
+      "name": "Kaunter Pendaftaran & Kaunter Bayaran",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "G-13",
+      "floor": "G",
+      "name": "Farmasi Pesakit Luar",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L1-01",
+      "floor": "L1",
+      "name": "Jabatan Patologi & Makmal Perubatan",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L1-02",
+      "floor": "L1",
+      "name": "Anestesiologi & Pengurusan Kesakitan",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L1-03",
+      "floor": "L1",
+      "name": "Farmasi Pesakit Dalam",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L1-04",
+      "floor": "L1",
+      "name": "Jabatan Rekod Perubatan",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L1-05",
+      "floor": "L1",
+      "name": "Jabatan Teknologi Maklumat",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L1-06",
+      "floor": "L1",
+      "name": "Klinik Psikiatri & Kesihatan Mental",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L1-07",
+      "floor": "L1",
+      "name": "Klinik Neurosains",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L1-08",
+      "floor": "L1",
+      "name": "Pejabat Pengurusan Klinik Pakar",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L1-09",
+      "floor": "L1",
+      "name": "Kardiologi & Kardiotorasik",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L1-10",
+      "floor": "L1",
+      "name": "Klinik Oftalmologi",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L1-11",
+      "floor": "L1",
+      "name": "Klinik ENT",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L1-12",
+      "floor": "L1",
+      "name": "Klinik Surgeri",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L1-13",
+      "floor": "L1",
+      "name": "Klinik Dietetik",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L2-01",
+      "floor": "L2",
+      "name": "Klinik Sakit Puan",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L2-02",
+      "floor": "L2",
+      "name": "Pusat Rawatan Harian",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L2-03",
+      "floor": "L2",
+      "name": "Pusat Rawatan Harian Onkologi & Klinik Hemato-Onkologi",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L2-04",
+      "floor": "L2",
+      "name": "Klinik Warga SASMEC",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L2-05",
+      "floor": "L2",
+      "name": "Pusat Pakar Perubatan UIAM",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L2-06",
+      "floor": "L2",
+      "name": "Jabatan Bekalan Bahan Steril (CSSD)",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L2-07",
+      "floor": "L2",
+      "name": "Pusat Rawatan Harian Endoskopi & Makmal Gastrousus",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L2-08",
+      "floor": "L2",
+      "name": "Pusat Rawatan Harian Pembedahan",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L2-09",
+      "floor": "L2",
+      "name": "Kaunter Pendaftaran Kemasukan & Discaj",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L2-10",
+      "floor": "L2",
+      "name": "Jabatan Kerja Sosial Perubatan",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L2-11",
+      "floor": "L2",
+      "name": "Syariah",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L2-12",
+      "floor": "L2",
+      "name": "Klinik Nefrologi & Urologi",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L2-13",
+      "floor": "L2",
+      "name": "Klinik Perubatan 2",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L2-14",
+      "floor": "L2",
+      "name": "Unit Hemodialisis",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L2-15",
+      "floor": "L2",
+      "name": "Klinik Perubatan 1 & 2",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L3-01",
+      "floor": "L3",
+      "name": "Unit Rawatan Rapi Neonatal (NICU) / Unit Rawatan Khas Bayi (SCN)",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L3-02",
+      "floor": "L3",
+      "name": "Dewan Bersalin",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L3-03",
+      "floor": "L3",
+      "name": "Wad Obstetrik & Ginekologi",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L3-04",
+      "floor": "L3",
+      "name": "Dewan Bedah",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L3-05",
+      "floor": "L3",
+      "name": "Penyediaan Susu Bayi",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L3-06",
+      "floor": "L3",
+      "name": "Unit Rawatan Rapi & Unit Peralatan Respiratori & Hemodinamik (RHU)",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L3-07",
+      "floor": "L3",
+      "name": "Unit Rawatan Koronari (CCU) & Unit Rawatan Rapi Koronari (CICU)",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L3-08",
+      "floor": "L3",
+      "name": "IIUMMC Lodge",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L4-01",
+      "floor": "L4",
+      "name": "Pusat Sumber & Pusat Pendidikan Perubatan",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L4-02",
+      "floor": "L4",
+      "name": "Auditorium",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L4-03",
+      "floor": "L4",
+      "name": "Jabatan Pendidikan & Penyelidikan",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L4-04",
+      "floor": "L4",
+      "name": "Jabatan Kejururawatan",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L4-05",
+      "floor": "L4",
+      "name": "Pusat Peperiksaan Klinikal 3",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L4-06",
+      "floor": "L4",
+      "name": "Pusat Peperiksaan Klinikal 1",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L4-07",
+      "floor": "L4",
+      "name": "Pusat Peperiksaan Klinikal 4",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L4-08",
+      "floor": "L4",
+      "name": "Pusat Peperiksaan Klinikal 2",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L5-01",
+      "floor": "L5",
+      "name": "Wad Pediatrik",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L5-02",
+      "floor": "L5",
+      "name": "Wad Kardiologi & Kardiotorasik",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L6-01",
+      "floor": "L6",
+      "name": "Wad Ortopedik",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L6-02",
+      "floor": "L6",
+      "name": "Wad Ortopedik 2",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L6-03",
+      "floor": "L6",
+      "name": "Satelit Farmasi 1",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L7-01",
+      "floor": "L7",
+      "name": "Wad Surgeri 1",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L7-02",
+      "floor": "L7",
+      "name": "Wad Surgeri 2",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L7-03",
+      "floor": "L7",
+      "name": "Satelit Farmasi 3",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L8-01",
+      "floor": "L8",
+      "name": "Wad Perubatan Dalaman 1",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L8-02",
+      "floor": "L8",
+      "name": "Wad Perubatan Dalaman 3",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L8-03",
+      "floor": "L8",
+      "name": "Satelit Farmasi 2",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L9-01",
+      "floor": "L9",
+      "name": "Wad Perubatan Dalaman 2",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    },
+    {
+      "id": "L9-02",
+      "floor": "L9",
+      "name": "Wad Perubatan Dalaman 4",
+      "category": null,
+      "pin": null,
+      "hours": "",
+      "phone": "",
+      "description": ""
+    }
+  ]
+}
