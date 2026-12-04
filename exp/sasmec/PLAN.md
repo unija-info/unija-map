@@ -1,6 +1,23 @@
 # Plan: SASMEC @IIUM indoor map → `exp/sasmec` (beta)
 
-Status: baseline port done (uncommitted). Restructured into `ref/` and `map/`. Improvements pending.
+Status: baseline port done, real data in, **Level G fully usable + mobile polish + debug** (uncommitted, `?v=7`). Next: shareable deep links, then L1–L9 floors. Restructured into `ref/` and `map/`.
+
+## Milestones
+
+| # | Milestone | State |
+|---|---|---|
+| M1 | Baseline port of live map (`ref/` frozen, `map/` working) | DONE (Checkpoint 1) |
+| M2 | Real SASMEC directory, 70 locations, sidebar generated from `spaces.json` | DONE (Checkpoint 2) |
+| M3 | LG real Illustrator floor inlined, 13 department layers wired to `G-01`…`G-13` | DONE (Checkpoint 3) |
+| M4 | LG pins centred on rooms, `viewBox` coordinates stored in JSON | DONE, verified 13/13 incl. tilted (Checkpoint 3) |
+| M5 | Freestyle 3D (orbit, yaw, wheel zoom, upright pins, labels) | DONE, owner-approved |
+| M6 | Yellow solid + glow highlight, hover preview, from list/pin/content | DONE, owner-approved |
+| M7 | L1–L9 floor SVGs: inline, generalise pin/highlight code, fill `pin` | NEXT, waiting on `L1.svg`…`L9.svg` |
+| M8 | Real Android Chrome check (touch orbit, pinch) | DONE — video verified, blue flash + drag-then-tap fixed, `?debug` shipped |
+| M8b | Debug overlay `?debug` chip + `?debugpage` full (ported from kgb/map) | DONE, `?v=7`, you will tweak |
+| M9 | Shareable deep links — every level `G/L1..L9` + every location `G-01..L9` opens directly | TODO (next) — spec after your tweak |
+| M10 | Google Sheet sync, search/mobile/a11y improvements, housekeeping | TODO |
+| M11 | Commit / push | Only on owner's go |
 
 ## Layout (current)
 
@@ -114,8 +131,9 @@ Build an improved copy of the SASMEC @IIUM 3D indoor map (https://apps.sasmec.ed
    - b. Mobile layout at ≤768px: check and fix the 3D stack and sidebar.
    - c. Accessibility: pins get labels, keyboard focus, visible focus state.
    - d. Move inline icon symbols to a shared sprite file to cut page weight.
-7. **Floor-plan calibration (Phase 3)** — needs Illustrator files
+7. **Floor-plan calibration (Phase 3)** — needs Illustrator files. **LG DONE** (13/13 pins verified); L1–L9 waiting on SVGs
    - Map each floor's `vmin` positions into viewBox coordinates.
+   - Pin placement rule (learned): scale = the SVG's computed layout width / viewBox width, top-left aligned, pixel `left/top`. Centre = rect centre, polygon centroid, path bbox as fallback.
    - Verify pins on desktop and a real Android phone (3D tilt makes misplacement easy to miss).
    - Switch `pin.unit` to `viewBox` once verified.
 8. **Verify**

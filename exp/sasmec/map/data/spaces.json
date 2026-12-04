@@ -6,8 +6,12 @@
       "id": "G-01",
       "floor": "G",
       "name": "Pusat Penilaian Kehamilan",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 134.0,
+        "y": 116.5,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
@@ -16,8 +20,12 @@
       "id": "G-02",
       "floor": "G",
       "name": "Jabatan Radiologi",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 419.3,
+        "y": 116.5,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
@@ -26,8 +34,12 @@
       "id": "G-03",
       "floor": "G",
       "name": "Pejabat Pengarah & Pentadbiran",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 752.4,
+        "y": 116.5,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
@@ -36,8 +48,12 @@
       "id": "G-04",
       "floor": "G",
       "name": "Jabatan Kecemasan Trauma",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 241.8,
+        "y": 353.6,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
@@ -46,8 +62,12 @@
       "id": "G-05",
       "floor": "G",
       "name": "Musolla Baitussyifa'",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 494.5,
+        "y": 304.0,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
@@ -56,8 +76,12 @@
       "id": "G-06",
       "floor": "G",
       "name": "Pusat Kesihatan Kanak-Kanak",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 503.0,
+        "y": 448.1,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
@@ -66,8 +90,12 @@
       "id": "G-07",
       "floor": "G",
       "name": "Quality And Safety Office",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 714.5,
+        "y": 324.4,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
@@ -76,8 +104,12 @@
       "id": "G-08",
       "floor": "G",
       "name": "Pusat Jagaan Kanak-Kanak",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 774.3,
+        "y": 312.5,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
@@ -86,8 +118,12 @@
       "id": "G-09",
       "floor": "G",
       "name": "Klinik Obstetrik & Ginekologi",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 503.0,
+        "y": 714.7,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
@@ -96,8 +132,12 @@
       "id": "G-10",
       "floor": "G",
       "name": "Unit Rehabilitasi",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 722.1,
+        "y": 735.7,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
@@ -106,8 +146,12 @@
       "id": "G-11",
       "floor": "G",
       "name": "Klinik Ortopedik, Traumatologi & Rehabilitasi",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 500.5,
+        "y": 1015.0,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
@@ -116,8 +160,12 @@
       "id": "G-12",
       "floor": "G",
       "name": "Kaunter Pendaftaran & Kaunter Bayaran",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 751.9,
+        "y": 961.9,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
@@ -126,8 +174,12 @@
       "id": "G-13",
       "floor": "G",
       "name": "Farmasi Pesakit Luar",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 693.2,
+        "y": 1080,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
