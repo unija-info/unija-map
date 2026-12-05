@@ -184,8 +184,8 @@ button:focus {
 	pointer-events: none;
 	-webkit-perspective: 3500px;
 	perspective: 3500px;
-	-webkit-perspective-origin: 0% 50%;
-	perspective-origin: 0% 50%;
+	-webkit-perspective-origin: 50% 50%;
+	perspective-origin: 50% 50%;
 	-webkit-transition: -webkit-transform 0.8s;
 	transition: transform 0.8s;
 	-webkit-transition-timing-function: cubic-bezier(0.2, 1, 0.3, 1);
@@ -213,7 +213,7 @@ button:focus {
 .levels {
 	position: absolute;
 	top: 50%;
-	left: 45%;
+	left: 50%;
 }
 
 .surroundings {
@@ -529,6 +529,7 @@ button:focus {
 /* Level nav — left rail on all screens, below the sidebar toggle + clear of the header */
 .mallnav {
 	position: absolute;
+	z-index: 20;
 	top: 172px;
 	left: 12px;
 	text-align: center;
@@ -633,6 +634,10 @@ button:focus {
 /* M9k: dept-only fake extrusion — walls rise from the plate, detailed faces
    live on a raised cap clone (+3.60vmin); the original dept group is hidden
    (still queryable for pins/highlight mapping). */
+.level--1 {
+	-webkit-transform-style: preserve-3d;
+	transform-style: preserve-3d;
+}
 .level--1 > svg {
 	display: block;
 }
@@ -649,11 +654,121 @@ button:focus {
 	fill: #1e5c61;
 	stroke: none;
 }
-body.flat-depts .dept-extrude {
+/* M9q real extrusion — dense 60-plate stack for solid continuous sides */
+.dept-extrude-real-wrap {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	-webkit-transform-style: preserve-3d;
+	transform-style: preserve-3d;
+}
+.dept-extrude-real {
+	position: absolute;
+	top: 0;
+	left: 0;
+	pointer-events: none;
+}
+.dept-extrude-real .dept-side {
+	fill: #1e5c61;
+	stroke: none;
+}
+/* M9r webgl extrusion — Three.js canvas (own perspective, not CSS tilt) */
+#webgl-canvas {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 96vmin;
+	height: 64vmin;
+	margin: -32vmin 0 0 -48vmin;
+	pointer-events: none;
+	display: none;
+	z-index: 5;
+}
+body.webgl-depts #webgl-canvas { display: block; }
+body.webgl-depts .dept-extrude,
+body.webgl-depts .dept-extrude-real-wrap,
+body.webgl-depts .dept-extrude.dept-cap {
+	display: none !important;
+}
+body.webgl-depts .level--1 #deparment_space {
+	visibility: hidden;
+}
+/* when webgl, let the Three canvas be the visual; keep level tile invisible but keep its hit area */
+body.webgl-depts .level--1 > svg { visibility: hidden; }
+body.webgl-depts .level--1 { background: transparent; }
+/* Indoor3D — full-mall canvas */
+#indoor3d-canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	display: none;
+	pointer-events: none;
+	z-index: 6;
+}
+body.indoor3d-depts #indoor3d-canvas { display: block; }
+body.indoor3d-depts .levels,
+body.indoor3d-depts .surroundings {
+	display: none !important;
+}
+body.indoor3d-depts .level--1 #deparment_space { visibility: hidden; }
+/* indoor3d has no expandable floors: keep only the all-levels button (= reset 3D view) */
+body.indoor3d-depts .mallnav {
+	opacity: 1;
+	pointer-events: auto;
+}
+body.indoor3d-depts .mallnav__button--up,
+body.indoor3d-depts .mallnav__button--down {
+	display: none;
+}
+/* indoor3d pins: HTML buttons placed by projection each frame (upright, always on top) */
+#i3d-pins {
+	position: absolute;
+	inset: 0;
+	display: none;
+	pointer-events: none;
+	z-index: 7;
+}
+body.indoor3d-depts #i3d-pins { display: block; }
+.i3d-pin {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: calc(5.5vmin * var(--pin-scale, 1));
+	height: calc(8.25vmin * var(--pin-scale, 1));
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	transform: translate(-50%, -100%);
+	pointer-events: auto;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+.i3d-pin .pin__icon {
+	opacity: 1;
+	transform: none;
+	transition: none;
+}
+.i3d-pin .icon--pin { fill: #7cbf7f; }
+.i3d-pin[data-category='2'] .icon--pin { fill: #6584c7; }
+.i3d-pin[data-category='3'] .icon--pin { fill: #dc4b7c; }
+.i3d-pin[data-category='4'] .icon--pin { fill: #8d65e0; }
+.i3d-pin--active .icon--pin { stroke: #515158; stroke-width: 15px; }
+body.flat-depts .dept-extrude,
+body.flat-depts .dept-extrude-real-wrap,
+body.flat-depts .dept-extrude-real {
 	display: none;
 }
 body.flat-depts .level--1 #deparment_space {
 	visibility: visible;
+}
+body.real-depts .dept-extrude:not(.dept-extrude-real) {
+	display: none;
+}
+body:not(.real-depts) .dept-extrude-real-wrap,
+body:not(.real-depts) .dept-extrude-real {
+	display: none;
 }
 
 .level--current .map__space {

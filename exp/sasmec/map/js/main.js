@@ -212,31 +212,491 @@
 		try {
 			var q = new URLSearchParams(window.location.search);
 			var ex = (q.get('extrusion') || '').toLowerCase();
-			if (ex === 'fake' || ex === 'flat' || ex === 'real') { requested = ex; mode = ex; explicit = true; }
+			// webgl prototype parked — treat as real until camera math is fixed
+			if (ex === 'webgl') ex = 'real';
+			var _isN0 = false;
+			try { _isN0 = window.matchMedia('(max-width: 65.625em)').matches || window.innerWidth < 900; } catch (e) {}
+			if (ex === 'real' && _isN0) { try { console.warn('[sasmec] ?extrusion=real → fake on narrow'); } catch (e) {} ex = 'fake'; }
+			if (ex === 'fake' || ex === 'flat' || ex === 'real' || ex === 'webgl' || ex === 'indoor3d') { requested = ex; mode = ex; explicit = true; }
 			else if (q.get('flat') === '1') { requested = 'flat'; mode = 'flat'; explicit = true; }
 			else if (q.get('flat') === '0') { requested = 'fake'; mode = 'fake'; explicit = true; }
 			else if (window.localStorage.getItem('sasmec-flat') === '1') { requested = 'stored-flat'; mode = 'flat'; }
+			else {
+				try {
+					var se = window.localStorage.getItem('sasmec-extrusion');
+					// indoor3d prototype not stored as default — keep fake until stable
+					if (se === 'real' || se === 'fake' || se === 'webgl') { requested = 'stored-' + se; mode = se; }
+				} catch (e2) {}
+			}
 		} catch (e) {}
-		if (mode === 'real') {
-			try { console.warn('[sasmec] ?extrusion=real not built yet — falling back to fake.'); } catch (e) {}
-			mode = 'fake';
-		}
 		try { window.__sasmecExtrusion = { requested: requested, effective: mode, explicit: explicit }; } catch (e) {}
-		setFlat(mode === 'flat', !explicit);
-		if (toggle3dCtrl) toggle3dCtrl.addEventListener('click', function() { setFlat(!toggle3dCtrl.checked, true); });
+		setExtrusionMode(mode, !explicit);
+		if (toggle3dCtrl) toggle3dCtrl.addEventListener('click', function() {
+			var cur = document.body.classList.contains('flat-depts') ? 'flat' : (document.body.classList.contains('real-depts') ? 'real' : (document.body.classList.contains('webgl-depts') ? 'webgl' : (document.body.classList.contains('indoor3d-depts') ? 'indoor3d' : 'fake')));
+			if (cur === 'flat') {
+				var last = 'fake';
+				try { var le = window.localStorage.getItem('sasmec-extrusion'); if (le === 'real' || le === 'fake' || le === 'webgl' || le === 'indoor3d') last = le; } catch (e) {}
+				if (window.__sasmecExtrusion && (window.__sasmecExtrusion.requested === 'real' || window.__sasmecExtrusion.requested === 'webgl' || window.__sasmecExtrusion.requested === 'indoor3d')) last = window.__sasmecExtrusion.requested;
+				try { var q2 = new URLSearchParams(window.location.search); var ex2 = (q2.get('extrusion')||'').toLowerCase(); if (ex2==='webgl') ex2='real'; if (ex2==='real'||ex2==='fake'||ex2==='webgl'||ex2==='indoor3d') last = ex2; } catch (e2) {}
+				setExtrusionMode(last, true);
+			} else {
+				setExtrusionMode('flat', true);
+			}
+		});
 	}
-	function setFlat(on, persist) {
-		try { document.body.classList.toggle('flat-depts', !!on); } catch (e) {}
+	function setExtrusionMode(mode, persist) {
+		// this phone's GPU glitches on real even at 12 — fall back to fake on narrow (indoor3d is the mobile fix, keep it)
+		try {
+			var _isN = false;
+			try { _isN = window.matchMedia('(max-width: 65.625em)').matches || window.innerWidth < 900; } catch (e) {}
+			if (mode === 'real' && _isN) {
+				try { console.warn('[sasmec] real → fake fallback on narrow (GPU)'); } catch (e2) {}
+				mode = 'fake';
+			}
+			if (mode === 'webgl' && _isN) mode = 'fake';
+		} catch (e3) {}
+		try {
+			document.body.classList.toggle('flat-depts', mode === 'flat');
+			document.body.classList.toggle('real-depts', mode === 'real');
+			document.body.classList.toggle('webgl-depts', mode === 'webgl');
+			document.body.classList.toggle('indoor3d-depts', mode === 'indoor3d');
+		} catch (e) {}
 		var pinsWrap = document.querySelector('.level--1 .level__pins');
 		if (pinsWrap) {
-			var pz = on ? '' : 'translateZ(3.60vmin)';
+			var pz = (mode === 'flat') ? '' : 'translateZ(3.60vmin)';
+			// indoor3d has its own 3D — keep pins flat in CSS, Three will lift them if needed
+			if (mode === 'indoor3d') pz = '';
 			pinsWrap.style.transform = pz;
 			pinsWrap.style.webkitTransform = pz;
 		}
-		if (toggle3dCtrl) toggle3dCtrl.checked = !on;
+		if (mode === 'indoor3d') { initIndoor3D(); }
+		if (mode === 'webgl') { try { console.warn('[sasmec] ?extrusion=webgl prototype parked — using real'); } catch (e) {} mode = 'real'; try { document.body.classList.remove('webgl-depts'); document.body.classList.add('real-depts'); } catch (e2) {} }
+		if (mode === 'webgl') initWebglExtrude();
+		if (toggle3dCtrl) toggle3dCtrl.checked = (mode !== 'flat');
 		if (persist === false) return;
-		try { window.localStorage.setItem('sasmec-flat', on ? '1' : '0'); } catch (e) {}
+		try {
+			window.localStorage.setItem('sasmec-flat', mode === 'flat' ? '1' : '0');
+			if (mode === 'real' || mode === 'fake' || mode === 'webgl') window.localStorage.setItem('sasmec-extrusion', mode);
+			if (mode === 'indoor3d') { try { window.localStorage.removeItem('sasmec-extrusion'); } catch (e3) {} }
+		} catch (e) {}
+		try { if (window.__sasmecExtrusion) window.__sasmecExtrusion.effective = mode; } catch (e2) {}
 	}
+	var _indoorReady = false, _indoorIniting = false;
+	var _webglReady = false, _webglIniting = false, _webglScene = null, _webglRenderer = null, _webglCamera = null, _webglGroup = null;
+	function i3dOpener(gid) {
+		return function(ev) { ev.preventDefault(); openContent(gid); };
+	}
+	// indoor3d = the single renderer for ?extrusion=indoor3d.
+	// Floor: the SVG (minus depts) as one texture. Depts: one ExtrudeGeometry each.
+	// Pins: HTML buttons projected from 3D each frame. Camera: same rx/ry/rz/pan/scale as CSS.
+	function initIndoor3D() {
+		if (_indoorReady || _indoorIniting) return;
+		var lgLevel = document.querySelector('.level--1');
+		var mainEl = document.querySelector('.main');
+		if (!lgLevel || !mainEl) return;
+		var svg = lgLevel.querySelector('svg');
+		var deptRoot = svg && svg.querySelector('#deparment_space');
+		if (!svg || !deptRoot) return;
+		_indoorIniting = true;
+		var canvas = document.getElementById('indoor3d-canvas');
+		if (!canvas) {
+			canvas = document.createElement('canvas');
+			canvas.id = 'indoor3d-canvas';
+			canvas.setAttribute('aria-hidden', 'true');
+			mainEl.appendChild(canvas);
+		}
+		var pinsHost = document.getElementById('i3d-pins');
+		if (!pinsHost) {
+			pinsHost = document.createElement('div');
+			pinsHost.id = 'i3d-pins';
+			mainEl.appendChild(pinsHost);
+		}
+		import('three').then(function(THREE) {
+			try {
+				var vb = svg.viewBox && svg.viewBox.baseVal ? svg.viewBox.baseVal : { x: 0, y: 0, width: 963.64, height: 1169.09 };
+				var vbW = vb.width, vbH = vb.height;
+				// same units as the CSS stack: .levels is 96vmin wide, cap 3.6vmin, perspective 3500px
+				function vminPx() { return Math.min(window.innerWidth, window.innerHeight) / 100; }
+				function pxPerUnit() { return 96 * vminPx() / vbW; }
+				var depthU = 3.6 * vbW / 96;
+				var renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+				renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+				renderer.setClearColor(0x000000, 0);
+				var scene = new THREE.Scene();
+				var camera = new THREE.PerspectiveCamera(30, 1, 1, 10000);
+				camera.position.set(0, 0, 3500);
+				camera.lookAt(0, 0, 0);
+				// CSS order: rotateX(rx) rotateZ(rz) rotateY(ry) translateZ(-15vmin) translate(pan) scale(s)
+				var outer = new THREE.Group();
+				outer.rotation.order = 'XZY';
+				var content = new THREE.Group();
+				outer.add(content);
+				scene.add(outer);
+				scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+				var sun = new THREE.DirectionalLight(0xffffff, 0.6);
+				sun.position.set(300, -400, 900);
+				scene.add(sun);
+
+				function shapePoints(el) {
+					var tag = (el.tagName || 'path').toLowerCase();
+					var pts = [], i;
+					if (tag === 'rect') {
+						var x = parseFloat(el.getAttribute('x')) || 0, y = parseFloat(el.getAttribute('y')) || 0;
+						var w = parseFloat(el.getAttribute('width')) || 0, h = parseFloat(el.getAttribute('height')) || 0;
+						return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+					}
+					if (tag === 'polygon') {
+						var nums = (el.getAttribute('points') || '').trim().split(/[\s,]+/).map(parseFloat).filter(function(v) { return !isNaN(v); });
+						for (i = 0; i + 1 < nums.length; i += 2) pts.push([nums[i], nums[i + 1]]);
+						return pts;
+					}
+					try {
+						var len = el.getTotalLength();
+						var samples = Math.max(16, Math.ceil(len / 6));
+						for (i = 0; i < samples; i++) {
+							var p = el.getPointAtLength(i / samples * len);
+							pts.push([p.x, p.y]);
+						}
+					} catch (e) {}
+					return pts;
+				}
+
+				var floorPlanes = [];
+				// floor planes: G (SVG minus depts) + template L1..L9 stacked at the CSS offsets (5vmin per level)
+				function addFloorPlane(src, zU, skipDepts, opacity, lvl) {
+					var vbS = src.viewBox && src.viewBox.baseVal && src.viewBox.baseVal.width ? src.viewBox.baseVal : { x: 0, y: 0, width: vbW, height: vbH };
+					var s = vbW / vbS.width;
+					var pw = vbS.width * s, ph = vbS.height * s;
+					var clone = src.cloneNode(true);
+					// copy the page's computed fills into the clone (the image can't see page CSS)
+					var o = src.querySelectorAll('*'), c = clone.querySelectorAll('*');
+					for (var k = 0; k < o.length && k < c.length; k++) {
+						var cs = getComputedStyle(o[k]);
+						c[k].setAttribute('style', 'fill:' + cs.fill + ';fill-opacity:' + cs.fillOpacity + ';stroke:' + cs.stroke + ';stroke-width:' + cs.strokeWidth + ';stroke-opacity:' + cs.strokeOpacity);
+					}
+					if (skipDepts) { var dr = clone.querySelector('#deparment_space'); if (dr) dr.parentNode.removeChild(dr); }
+					clone.setAttribute('width', vbS.width * 2);
+					clone.setAttribute('height', vbS.height * 2);
+					var img = new Image();
+					img.onload = function() {
+						var cv = document.createElement('canvas');
+						cv.width = vbS.width * 2; cv.height = vbS.height * 2;
+						cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+						var mat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, opacity: opacity, depthWrite: false });
+						var pl = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), mat);
+						pl.userData.lvl = lvl;
+						pl.userData.baseOpacity = opacity;
+						// top edge aligned with the G plate (same as the CSS levels: top-left aligned, 96vmin wide)
+						pl.position.set(0, vbH / 2 - ph / 2, zU);
+						// respect current selection at creation time (deep link may already have a floor)
+						try {
+							var _showAllInit = !(isExpanded && selectedLevel);
+							pl.visible = _showAllInit ? true : (lvl === selectedLevel);
+						} catch (e) {}
+						content.add(pl);
+						floorPlanes.push(pl);
+					};
+					img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone));
+				}
+				addFloorPlane(svg, 0, true, 1, 1);
+				for (var lv = 2; lv <= 10; lv++) {
+					var tsvg = document.querySelector('.level--' + lv + ' svg');
+					if (tsvg) addFloorPlane(tsvg, (lv - 1) * 5 * vbW / 96, false, 0.35, lv);
+				}
+				window.__i3dFloors = floorPlanes;
+				window.__updateI3dFloors = function() {
+					var showAll = !(isExpanded && selectedLevel);
+					floorPlanes.forEach(function(pl) {
+						var lvl = pl.userData.lvl;
+						if (showAll) { pl.visible = true; pl.material.opacity = pl.userData.baseOpacity; }
+						else { pl.visible = (lvl === selectedLevel); }
+					});
+					meshes.forEach(function(m) { m.visible = !showAll && m.userData.gid && FLOOR_TO_LEVEL[floorOfSasmecId(m.userData.gid)] === selectedLevel; });
+				};
+
+				// depts: one extruded mesh per shape; caps = group 0 (top), sides = group 1
+				var meshes = [], anchors = {}, pinEls = [];
+				var deptGroups = deptRoot.querySelectorAll('g[id^="_"]');
+				for (var gi = 0; gi < deptGroups.length; gi++) {
+					var mm = (deptGroups[gi].getAttribute('id') || '').match(/^_(\d+)\./);
+					if (!mm) continue;
+					var n = parseInt(mm[1], 10);
+					var gid = 'G-' + (n < 10 ? '0' + n : n);
+					var shapes = deptGroups[gi].querySelectorAll('path.cls-7, rect.cls-7, polygon.cls-7');
+					for (var si = 0; si < shapes.length; si++) {
+						var pts = shapePoints(shapes[si]);
+						if (pts.length < 3) continue;
+						var sh = new THREE.Shape();
+						for (var pi = 0; pi < pts.length; pi++) {
+							var sx = pts[pi][0] - vbW / 2, sy = -(pts[pi][1] - vbH / 2);
+							if (pi === 0) sh.moveTo(sx, sy); else sh.lineTo(sx, sy);
+						}
+						var mesh = new THREE.Mesh(
+							new THREE.ExtrudeGeometry(sh, { depth: depthU, bevelEnabled: false }),
+							[new THREE.MeshLambertMaterial({ color: 0x9ddce0 }), new THREE.MeshLambertMaterial({ color: 0x1e5c61 })]
+						);
+						mesh.userData.gid = gid;
+						content.add(mesh);
+						meshes.push(mesh);
+					}
+				}
+				meshes.forEach(function(m) {
+					m.geometry.computeBoundingBox();
+					var g = m.userData.gid;
+					if (!anchors[g]) anchors[g] = new THREE.Box3();
+					anchors[g].union(m.geometry.boundingBox);
+				});
+
+				// pins: same G pins as the CSS stack, but HTML buttons placed by projection
+				var srcPins = document.querySelectorAll('.level--1 .pin[data-space]');
+				for (var pk = 0; pk < srcPins.length; pk++) {
+					var gidP = srcPins[pk].getAttribute('data-space');
+					var bx = anchors[gidP];
+					if (!bx) continue;
+					var btn = document.createElement('button');
+					btn.type = 'button';
+					btn.className = 'i3d-pin';
+					btn.setAttribute('data-space', gidP);
+					btn.setAttribute('data-category', srcPins[pk].getAttribute('data-category') || '1');
+					btn.setAttribute('aria-label', gidP);
+					var icon = srcPins[pk].querySelector('.pin__icon');
+					btn.innerHTML = '<span class="pin__icon">' + (icon ? icon.innerHTML : '') + '</span>';
+					btn.addEventListener('click', i3dOpener(gidP));
+					pinsHost.appendChild(btn);
+					pinEls.push({ el: btn, gid: gidP, local: new THREE.Vector3((bx.min.x + bx.max.x) / 2, (bx.min.y + bx.max.y) / 2, bx.max.z) });
+				}
+				try { updateI3dPins(); } catch (eI) {}
+
+				var view = window.__i3dState || { rx: 70, ry: 0, rz: -45, scale: 1, panX: 0, panY: 0 };
+				var W = 1, H = 1, selGid = null;
+				function applyView() {
+					var D = Math.PI / 180;
+					// CSS is y-down, Three is y-up: X and Z tilts flip sign, Y yaw does not
+					outer.rotation.set(-view.rx * D, view.ry * D, -view.rz * D, 'XZY');
+					outer.position.set(0, 0, -15 * vminPx()).applyEuler(outer.rotation);
+					content.position.set(view.panX, -view.panY, 0);
+					content.scale.setScalar(pxPerUnit() * view.scale);
+				}
+				function layout() {
+					var r = mainEl.getBoundingClientRect();
+					W = r.width || window.innerWidth; H = r.height || window.innerHeight;
+					renderer.setSize(W, H, false);
+					camera.aspect = W / H;
+					camera.fov = 2 * Math.atan((H / 2) / 3500) * 180 / Math.PI;
+					camera.updateProjectionMatrix();
+					applyView();
+				}
+				window.__i3dSync = function() { view = window.__i3dState || view; applyView(); };
+				window.__i3dSelect = function(gid) {
+					selGid = gid || null;
+					meshes.forEach(function(m) {
+						var on = !!selGid && m.userData.gid === selGid;
+						m.material[0].color.set(on ? 0xffeb3b : 0x9ddce0);
+						m.material[1].color.set(on ? 0xfbc02d : 0x1e5c61);
+					});
+					pinEls.forEach(function(p) { p.el.classList.toggle('i3d-pin--active', !!selGid && p.gid === selGid); });
+				};
+				var ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+				mainEl.addEventListener('click', function(ev) {
+					if (ev.target.closest && ev.target.closest('.mallnav, .content, .i3d-pin, .sidebar-toggle, .search, .spaces-list, button')) return;
+					var r = canvas.getBoundingClientRect();
+					mouse.x = ((ev.clientX - r.left) / r.width) * 2 - 1;
+					mouse.y = -((ev.clientY - r.top) / r.height) * 2 + 1;
+					ray.setFromCamera(mouse, camera);
+					var hits = ray.intersectObjects(meshes, false);
+					if (hits.length) { openContent(hits[0].object.userData.gid); return; }
+					var fhits = ray.intersectObjects(floorPlanes, false);
+					if (fhits.length) {
+						var lvl = fhits[0].object.userData.lvl;
+						if (lvl) showLevel(lvl);
+					}
+				});
+				function frame() {
+					requestAnimationFrame(frame);
+					if (!document.body.classList.contains('indoor3d-depts')) return;
+					scene.updateMatrixWorld(true);
+					renderer.render(scene, camera);
+					pinEls.forEach(function(p) {
+						var v = p.local.clone().applyMatrix4(content.matrixWorld).project(camera);
+						p.el.style.left = ((v.x + 1) / 2 * W).toFixed(1) + 'px';
+						p.el.style.top = ((1 - v.y) / 2 * H).toFixed(1) + 'px';
+					});
+				}
+				layout();
+				if (window.ResizeObserver) new ResizeObserver(layout).observe(mainEl);
+				else window.addEventListener('resize', layout);
+				frame();
+				_indoorReady = true; _indoorIniting = false;
+			} catch (e) {
+				_indoorIniting = false;
+				try { console.warn('[sasmec] indoor3d failed', e); } catch (e2) {}
+			}
+		}).catch(function(e) {
+			_indoorIniting = false;
+			try { console.warn('[sasmec] indoor3d import failed', e); } catch (e2) {}
+		});
+	}
+	function initWebglExtrude() {
+		var lgLevel = document.querySelector('.level--1');
+		var mallEl = document.querySelector('.mall');
+		if (!lgLevel || !mallEl) return;
+		if (_webglReady || _webglIniting) return;
+		_webglIniting = true;
+		var svg = lgLevel.querySelector('svg');
+		var deptRoot = svg && svg.querySelector('#deparment_space');
+		if (!svg || !deptRoot) { _webglIniting = false; return; }
+		var canvas = document.getElementById('webgl-canvas');
+		if (!canvas) {
+			canvas = document.createElement('canvas');
+			canvas.id = 'webgl-canvas';
+			canvas.setAttribute('aria-hidden', 'true');
+			mallEl.appendChild(canvas);
+		}
+		import('three').then(function(THREE) {
+			try {
+				var sw = lgLevel.clientWidth || 600;
+				var sh = lgLevel.clientHeight || 400;
+				var dpr = window.devicePixelRatio || 1;
+				var renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+				renderer.setPixelRatio(Math.min(dpr, 2));
+				// level is 96x64vmin, canvas matches it via CSS; use its px size
+				var rect = canvas.getBoundingClientRect();
+				sw = rect.width || sw; sh = rect.height || sh;
+				renderer.setSize(sw, sh, false);
+				renderer.setClearColor(0x000000, 0);
+				var scene = new THREE.Scene();
+				// perspective matching CSS  perspective:3500px
+				var perspPx = 3500;
+				var fov = 2 * Math.atan((sh/2) / perspPx) * 180 / Math.PI;
+				if (fov < 8) fov = 10; if (fov > 45) fov = 35;
+				var camera = new THREE.PerspectiveCamera(fov, sw/sh, 1, 4000);
+				camera.position.set(sw/2, sh/2, perspPx);
+				camera.lookAt(sw/2, sh/2, 0);
+				scene.add(new THREE.AmbientLight(0xffffff, 0.92));
+				var dir = new THREE.DirectionalLight(0xffffff, 0.6);
+				dir.position.set(sw*0.7, sh*0.2, 900);
+				scene.add(dir);
+				var vb = svg.viewBox && svg.viewBox.baseVal ? svg.viewBox.baseVal : { x:0,y:0,width:963.64,height:1169.09 };
+				var vbW = vb.width || 963.64, vbH = vb.height || 1169.09;
+				var scale = sw / vbW;
+				var capHPx = 3.6 * (Math.min(window.innerWidth, window.innerHeight)/100);
+				var depth = capHPx;
+				// group that mimics CSS freestyle (rx/ry/rz/pan/scale)
+				var group = new THREE.Group();
+				scene.add(group);
+				var matTop = new THREE.MeshLambertMaterial({ color: 0x9ddce0 });
+				var matSide = new THREE.MeshLambertMaterial({ color: 0x1e5c61 });
+				// floor plane
+				var floorGeo = new THREE.PlaneGeometry(vbW*1.55, vbH*1.45);
+				var floorMat = new THREE.MeshLambertMaterial({ color: 0xf0f0f0, transparent:true, opacity:0.85 });
+				var floor = new THREE.Mesh(floorGeo, floorMat);
+				floor.position.set(0, 0, -1);
+				scene.add(floor);
+				var groups = deptRoot.querySelectorAll('g[id^="_"]');
+				groups.forEach(function(g) {
+					var gid = g.getAttribute('id')||'';
+					var mm = gid.match(/^_(\d+)\./);
+					if (!mm) return;
+					var fills = g.querySelectorAll('path.cls-7, rect.cls-7, polygon.cls-7');
+					fills.forEach(function(shape) {
+						var tag = (shape.tagName||'path').toLowerCase();
+						var pts = [];
+						if (tag === 'rect') {
+							var rx = parseFloat(shape.getAttribute('x'))||0, ry = parseFloat(shape.getAttribute('y'))||0;
+							var rw = parseFloat(shape.getAttribute('width'))||0, rh = parseFloat(shape.getAttribute('height'))||0;
+							pts = [[rx,ry],[rx+rw,ry],[rx+rw,ry+rh],[rx,ry+rh]];
+						} else if (tag === 'polygon') {
+							var str = shape.getAttribute('points')||'';
+							var nums = str.trim().split(/[\s,]+/).map(parseFloat).filter(function(v){return !isNaN(v);});
+							for (var i=0;i+1<nums.length;i+=2) pts.push([nums[i], nums[i+1]]);
+						} else {
+							try {
+								var len = shape.getTotalLength();
+								if (!len) return;
+								var samples = Math.max(16, Math.ceil(len/6));
+								for (var si=0; si<samples; si++) {
+									var t = si / samples * len;
+									var pt = shape.getPointAtLength(t);
+									pts.push([pt.x, pt.y]);
+								}
+							} catch (e2) { return; }
+						}
+						if (pts.length < 3) return;
+						var shape2 = new THREE.Shape();
+						for (var pi=0; pi<pts.length; pi++) {
+							var x = (pts[pi][0] - vb.x) * scale;
+							var y = sh - (pts[pi][1] - vb.y) * scale; // flip Y to match Three Y up
+							if (pi===0) shape2.moveTo(x, y);
+							else shape2.lineTo(x, y);
+						}
+						shape2.closePath();
+						var geo = new THREE.ExtrudeGeometry(shape2, { depth: depth, bevelEnabled: false });
+						var mesh = new THREE.Mesh(geo, [matSide, matTop]);
+						group.add(mesh);
+					});
+				});
+				// ground plane (level footprint) for reference — same size as level
+				var grp = group;
+				function syncWebgl() {
+					try {
+						var rx = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rx')) || 70;
+						var ry = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ry')) || 0;
+						var rz = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rz')) || -45;
+						// match CSS order: rotateX(rx) rotateZ(rz) rotateY(ry) around centre of level
+						grp.position.set(sw/2, sh/2, -15 * (Math.min(window.innerWidth, window.innerHeight)/100));
+						grp.rotation.order = 'XZY';
+						grp.rotation.x = rx * Math.PI/180;
+						grp.rotation.z = rz * Math.PI/180;
+						grp.rotation.y = ry * Math.PI/180;
+						// pan/scale come from .levels transform: translate(pan) scale3d
+						var levelsEl = document.querySelector('.levels');
+						var tx = 0, ty = 0, sc = 1;
+						try {
+							var tr = getComputedStyle(levelsEl).transform;
+							// we track pan/scale via JS vars instead — read from CSS vars if needed
+							var panMatch = (levelsEl.style.transform||'').match(/translate\(([^,]+)px,([^)]+)px\)/);
+							if (panMatch) { tx = parseFloat(panMatch[1])||0; ty = parseFloat(panMatch[2])||0; }
+							var scMatch = (levelsEl.style.transform||'').match(/scale3d\(([^,]+),/);
+							if (scMatch) sc = parseFloat(scMatch[1])||1;
+						} catch (e5) {}
+						// apply pan in screen px scaled to world
+						grp.position.x += tx;
+						grp.position.y -= ty; // Three Y up
+						grp.scale.set(sc, sc, sc);
+					} catch (e6) {}
+				}
+				syncWebgl();
+				renderer.render(scene, camera);
+				_webglReady = true; _webglScene = scene; _webglRenderer = renderer; _webglCamera = camera; _webglGroup = group;
+				_webglIniting = false;
+				// hook into existing freestyle rAF — wrap apply/rebuild
+				var _origSchedule = window.requestAnimationFrame;
+				// poll CSS vars each frame while dragging
+				function webglLoop() {
+					try { if (document.body.classList.contains('webgl-depts')) { syncWebgl(); renderer.render(scene, camera); } } catch (e7) {}
+					requestAnimationFrame(webglLoop);
+				}
+				webglLoop();
+				var ro = window.ResizeObserver ? new ResizeObserver(function() {
+					try {
+						var r2 = canvas.getBoundingClientRect();
+						var nw = r2.width, nh = r2.height;
+						if (!nw || !nh) return;
+						renderer.setSize(nw, nh, false);
+						camera.aspect = nw/nh;
+						var fov2 = 2 * Math.atan((nh/2)/3500) *180/Math.PI;
+						if (fov2 < 8) fov2 = 10; if (fov2 > 45) fov2 = 35;
+						camera.fov = fov2; camera.updateProjectionMatrix();
+						camera.position.set(nw/2, nh/2, 3500);
+						camera.lookAt(nw/2, nh/2, 0);
+					} catch (e8) {}
+				}) : null;
+				if (ro) ro.observe(canvas);
+			} catch (e) { _webglIniting = false; }
+		}).catch(function(){ _webglIniting = false; });
+	}
+	// alias for older call sites
+	function setFlat(on, persist) { setExtrusionMode(on ? 'flat' : 'fake', persist); }
 
 	// --- freestyle 3D orbit (rx/ry/rz) — flat SVG stack tumbles like a 3D object ---
 	function initDragRotate() {
@@ -274,6 +734,8 @@
 			mallLevelsEl.style.webkitTransform = baseTx;
 			var rsv = document.querySelector('.surroundings');
 			if (rsv) { rsv.style.transform = baseTx; rsv.style.webkitTransform = baseTx; }
+			window.__i3dState = { rx: rx, ry: ry, rz: rz, scale: scale, panX: panX, panY: panY };
+			if (window.__i3dSync) window.__i3dSync();
 		}
 		function applyScale(newScale) {
 			scale = clamp(newScale, 0.5, 2.0);
@@ -301,7 +763,7 @@
 		mainEl.addEventListener('pointerdown', function(ev) {
 			if (ev.pointerType === 'mouse' && ev.button !== 0 && ev.button !== 1 && ev.button !== 2) return;
 			if (ev.target.closest && ev.target.closest('.mallnav, .spaces-list, .search, .content, .content__button')) return;
-			if (ev.target.closest && ev.target.closest('.pin')) return;
+			if (ev.target.closest && ev.target.closest('.pin, .i3d-pin')) return;
 			// touch double-tap to reset (only tap-tap, not drag-then-tap)
 			if (ev.pointerType !== 'mouse' && pointers.size === 0) {
 				var now = Date.now();
@@ -405,6 +867,7 @@
 			if (hasMoved) {
 				if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
 				rx = pendingRX; ry = pendingRY; rz = pendingRZ; apply();
+				rebuildTx();
 				lastTapTime = 0;
 				hasMoved = false;
 				var block = function(e) {
@@ -581,10 +1044,61 @@
 			pinsWrap.style.transform = pz;
 			pinsWrap.style.webkitTransform = pz;
 		}
+		initDeptExtrudeReal(lgLevel, svg, deptRoot, vb, capH);
+	}
+	function initDeptExtrudeReal(lgLevel, svg, deptRoot, vbAttr, capH) {
+		if (!lgLevel || lgLevel.querySelector('.dept-extrude-real-wrap')) return;
+		try {
+			var NS = 'http://www.w3.org/2000/svg';
+			var vb = vbAttr || svg.getAttribute('viewBox') || '0 0 963.64 1169.09';
+			var fills = deptRoot.querySelectorAll('path.cls-7, rect.cls-7, polygon.cls-7');
+			if (!fills.length) return;
+			var wrap = document.createElement('div');
+			wrap.className = 'dept-extrude-real-wrap';
+			wrap.setAttribute('aria-hidden', 'true');
+			// dense stack — 60 desktop / 12 mobile (this phone's tiled GPU z-fights at 22)
+			var isNarrow = false;
+			try { isNarrow = window.matchMedia('(max-width: 65.625em)').matches || window.innerWidth < 900; } catch (e) {}
+			var walls = isNarrow ? 12 : 60, step = capH / (walls + 1);
+			var pinsWrap2 = lgLevel.querySelector('.level__pins');
+			for (var i = walls; i >= 1; i--) {
+				var c = document.createElementNS(NS, 'svg');
+				c.setAttribute('viewBox', vb);
+				c.setAttribute('class', 'dept-extrude dept-extrude-real');
+				c.setAttribute('aria-hidden', 'true');
+				for (var j = 0; j < fills.length; j++) {
+					var tag = (fills[j].tagName || 'path').toLowerCase();
+					var s = document.createElementNS(NS, tag);
+					var at = fills[j].attributes;
+					for (var k = 0; k < at.length; k++) {
+						if (at[k].name === 'class' || at[k].name === 'style') continue;
+						s.setAttribute(at[k].name, at[k].value);
+					}
+					s.setAttribute('class', 'dept-side');
+					c.appendChild(s);
+				}
+				var tz = 'translateZ(' + (i * step).toFixed(3) + 'vmin)';
+				c.style.transform = tz;
+				c.style.webkitTransform = tz;
+				wrap.appendChild(c);
+			}
+			// real cap — same height as fake, shared highlight logic
+			var cap2 = lgLevel.querySelector('.dept-cap');
+			if (cap2) {
+				var capClone = cap2.cloneNode(true);
+				capClone.classList.add('dept-cap-real');
+				capClone.classList.add('dept-extrude-real');
+				capClone.classList.remove('dept-cap');
+				wrap.appendChild(capClone);
+			}
+			if (pinsWrap2) lgLevel.insertBefore(wrap, pinsWrap2);
+			else lgLevel.appendChild(wrap);
+		} catch (e) {}
 	}
 
 	function highlightDept(gid) {
 		clearHighlight();
+		if (window.__i3dSelect) window.__i3dSelect(gid && gid.indexOf('G-') === 0 ? gid : null);
 		if (!gid || gid.indexOf('G-') !== 0) return;
 		var n = parseInt(gid.split('-')[1], 10);
 		if (isNaN(n)) return;
@@ -595,8 +1109,11 @@
 		if (sel) sel.classList.add('dept--selected');
 		var capSel = lgLevel.querySelector('.dept-cap [data-n="' + n + '"]');
 		if (capSel) capSel.classList.add('dept--selected');
+		var capSelR = lgLevel.querySelector('.dept-cap-real [data-n="' + n + '"]');
+		if (capSelR) capSelR.classList.add('dept--selected');
 	}
 	function clearHighlight() {
+		if (window.__i3dSelect) window.__i3dSelect(null);
 		document.querySelectorAll('.dept--selected').forEach(function(el){ el.classList.remove('dept--selected'); });
 		// M9b: touch taps fire mouseenter without mouseleave — never leave a stale hover preview
 		document.querySelectorAll('.dept--preview').forEach(function(el){ el.classList.remove('dept--preview'); });
@@ -615,6 +1132,25 @@
 			if (on) capSel.classList.add('dept--preview');
 			else capSel.classList.remove('dept--preview');
 		}
+		var capSelR = document.querySelector('.level--1 .dept-cap-real [data-n="' + n + '"]');
+		if (capSelR) {
+			if (on) capSelR.classList.add('dept--preview');
+			else capSelR.classList.remove('dept--preview');
+		}
+	}
+	function updateI3dPins() {
+		var host = document.getElementById('i3d-pins');
+		if (!host) return;
+		var show = !!(isExpanded && selectedLevel);
+		host.querySelectorAll('.i3d-pin').forEach(function(btn) {
+			var gid = btn.getAttribute('data-space');
+			var floor = floorOfSasmecId(gid);
+			var lvl = floor ? FLOOR_TO_LEVEL[floor] : null;
+			var vis = show && lvl === selectedLevel;
+			btn.style.display = vis ? 'block' : 'none';
+			btn.style.visibility = vis ? 'visible' : 'hidden';
+		});
+		if (window.__updateI3dFloors) try { window.__updateI3dFloors(); } catch (e) {}
 	}
 
 	/**
@@ -631,6 +1167,14 @@
 
 		// click on the show mall´s levels ctrl
 		allLevelsCtrl.addEventListener('click', function() {
+			// indoor3d: all-levels = show all floors + reset 3D view
+			if (document.body.classList.contains('indoor3d-depts')) {
+				showAllLevels();
+				var mainForReset = document.querySelector('.main');
+				if (mainForReset) mainForReset.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+				try { if (isOpenContentArea) closeContentArea(); } catch (e) {}
+				return;
+			}
 			// shows all levels
 			showAllLevels();
 		});
@@ -758,15 +1302,23 @@
 		// the level element
 		var levelEl = mallLevels[selectedLevel - 1];
 		classie.add(levelEl, 'level--current');
-
-		onEndTransition(levelEl, function() {
+		// indoor3d has no CSS transition (levels hidden) — expand immediately
+		if (document.body.classList.contains('indoor3d-depts')) {
 			classie.add(mallLevelsEl, 'levels--open');
-
-			// show level pins
-			showPins();
-
 			isExpanded = true;
-		}, 'transform');
+			try { showPins(); } catch (e) {}
+			try { updateI3dPins(); } catch (e3) {}
+		} else {
+			onEndTransition(levelEl, function() {
+				classie.add(mallLevelsEl, 'levels--open');
+
+				// show level pins
+				showPins();
+
+				isExpanded = true;
+				try { updateI3dPins(); } catch (e3) {}
+			}, 'transform');
+		}
 		
 		// hide surroundings element
 		hideSurroundings();
@@ -778,6 +1330,7 @@
 		showLevelSpaces();
 
 		try { updateSasmecURL({ floor: LEVEL_TO_FLOOR[level] || null, id: null }); } catch (e) {}
+		try { updateI3dPins(); } catch (e2) {}
 	}
 
 	/**
@@ -804,6 +1357,7 @@
 
 		// show back the complete list of spaces
 		spacesList.filter();
+		try { updateI3dPins(); } catch (e2) {}
 
 		// close content area if it is open
 		if( isOpenContentArea ) {

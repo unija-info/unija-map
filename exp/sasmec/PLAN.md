@@ -1,6 +1,6 @@
 # Plan: SASMEC @IIUM indoor map → `exp/sasmec` (beta)
 
-Status: baseline port done, real data in, **Level G fully usable + mobile polish + debug + M9 deep links + dead-pin & stuck-preview fixes + minimizable sheet + desktop sidebar toggle + list overlap fix + unified info bar + pan + surroundings art + free spin + zoom-split fix + dept 3D + extrusion test switch** (uncommitted, `?v=65`). Next: L1–L9 floors. Restructured into `ref/` and `map/`.
+Status: baseline port done, real data in, **Level G fully usable + mobile polish + debug + M9 deep links + dead-pin & stuck-preview fixes + minimizable sheet + desktop sidebar toggle + list overlap fix + unified info bar + pan + surroundings art + free spin + zoom-split fix + dept 3D + extrusion test switch + true center pivot + indoor3d single renderer (parked, `?extrusion=indoor3d` G-only, pins per floor, all-levels fix)** (uncommitted, `?v=97`). Next: debug indoor3d floor tap + L1–L9 floors. Restructured into `ref/` and `map/`.
 
 ## Milestones
 
@@ -29,6 +29,8 @@ Status: baseline port done, real data in, **Level G fully usable + mobile polish
 | M9l | Denser smooth stack + flat toggle (sidebar checkbox, `?flat=1`, stored pref) | FIXED + owner-verified on phone (Checkpoint 14), `?v=63` |
 | M9m | 22 walls, self-computing spacing | Live-verified here, phone check pending (Checkpoint 15), `?v=64` |
 | M9n | `?extrusion=fake\|flat\|real` test switch (`real`→fake fallback + warn, debugpage block, URL>stored) | Live-verified here, phone check pending (Checkpoint 15), `?v=65` |
+| M9o | True center pivot (Option A: `perspective-origin 50% 50%` + `left 50%`, footprint preserved) | FIXED + owner-verified (Checkpoint 16), `?v=66` |
+| M9p | Indoor3D single renderer B (floor texture + Dept extrude + projected pins + shared camera, `MAINTENANCE.md`, `indoor3d` flag, parked — floor tap still not working) | WIP (Checkpoint 18), `?v=97` |
 | M10 | Google Sheet sync, search/mobile/a11y improvements, housekeeping | TODO |
 | M11 | Commit / push | Only on owner's go |
 

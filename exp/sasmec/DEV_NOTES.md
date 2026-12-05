@@ -2,6 +2,68 @@
 
 Experiment: indoor 3D map for SASMEC @IIUM. Branch `beta`. Plan lives in `PLAN.md`; this file is the session log.
 
+## Checkpoint 18 — 2026-12-06 (indoor3d B: single renderer, parked — `?v=85`→`v97`)
+
+**Owner ask:** do B (one source, one renderer) with detailed maintenance, then iterate on indoor3d.
+
+**What shipped (on `beta` @ `73bcdfa`, uncommitted, `?v=85`→`v97`):**
+- `?extrusion=indoor3d` rewritten as single renderer (Indoor3D paper): `Three` `ExtrudeGeometry` per dept (side `#1e5c61` / top `#9ddce0`, yellow select `#ffeb3b/#fbc02d`), floor = SVG minus depts baked to `CanvasTexture`, pins = HTML `.i3d-pin` projected each frame, camera = `outer` (`XZY` = CSS order) + `content` (pan/scale) via `window.__i3dState` from `rebuildTx`.
+- `v86`: fixed mirrored map (`outer.rotation` X/Z sign flip for y-down vs y-up).
+- `v87`: stacked L1–L9 template floors (5vmin per level) with 0.35 opacity; `all-levels` button raised via `z-index:20`; `indoor3d` reuses `all-levels` as reset.
+- `v88-90`: floor click blocked by canvas/opacity — fixed `pointer-events:none` on canvas, moved raycast to `mainEl`, made `all-levels` visible in `indoor3d` (only that button).
+- `v91-92`: pins now obey `isExpanded && selectedLevel` (overview 0 pins, `floor=G` 13 pins); `showLevel` expands immediately in `indoor3d` (no CSS transition), `showAllLevels` clears.
+- `v93-95`: L1–L9 floor planes now hide when a floor is selected (`visibleFloors` 10→1) and dept meshes hide similarly; pins match floor. Verified `floor=G` 13/13, overview 0.
+- `v96-97`: `all-levels` in `indoor3d` now calls `showAllLevels()` (not just `dblclick`), so it returns to 10-floor overview; floor planes wired for raycast (`hit floorPlanes → showLevel(lvl)`) but **still not working** on device — parked.
+- New `MAINTENANCE.md` (one source → one renderer, `_N.` contract, add-floor steps 1-5, verify checklist, recovery `localStorage.removeItem`).
+- Stored `indoor3d` no longer becomes default (only `?extrusion=indoor3d` explicit), so blank-page store bug fixed.
+
+**Verified (in-app `127.0.0.1:8001`, not yet phone):**
+- `indoor3d` 13 pins, floor texture + depts, 0 errors, drag `rz -45→-90`.
+- `indoor3d` without floor: 0 pins, 10 floors visible; with `floor=G`: 13 pins, 1 floor visible.
+- `all-levels` in `indoor3d` now returns to 0 pins / 10 floors.
+
+**Still parked / TODO:**
+- Floor tap in `indoor3d` (raycast on `floorPlanes`) still not working on your device — left as is. Likely `depthWrite:false` / single-sided plane or `isExpanded` timing. Next debug: make planes `DoubleSide` + `depthWrite:true` and log hits.
+- `webgl` prototype remains parked (`real→fake` on narrow). Indoor3D is the mobile path.
+- L1–L9 real SVGs still waiting; `MAINTENANCE.md` §4 is the add-floor playbook.
+- No commit/push; owner to decide.
+
+## Checkpoint 17 — 2026-12-05 (indoor3d = single renderer: floor + pins + shared camera — `?v=85`, verify on phone)
+
+**Owner ask:** "do B with detailed instruction for me and you."
+
+**What shipped (`?extrusion=indoor3d` only; default stays `fake`):**
+- `js/main.js` `initIndoor3D()` rewritten: floor = SVG minus depts as one texture; depts = one `ExtrudeGeometry` each (top/side per mesh, so selection doesn't recolour all); pins = HTML `.i3d-pin` buttons projected from 3D each frame; camera = `outer` group (`XZY` rotation = CSS order) + `content` (pan + scale), fed by `window.__i3dState`.
+- `rebuildTx()` writes `window.__i3dState` and calls `__i3dSync` (also after drag end). `highlightDept`/`clearHighlight` call `__i3dSelect`. Pin pointer exclusion includes `.i3d-pin`.
+- `css/style.css` `#i3d-pins`, `.i3d-pin` (colours, active stroke). Versions `?v=85`.
+- New `MAINTENANCE.md` (one source, one renderer; add-floor steps; verify checklist).
+
+**Verified (in-app browser, `127.0.0.1:8001`):** 13 pins mounted and placed; floor texture + extruded depts render; 0 errors; synthetic drag moved `rz -45 → -90` and pin `left` changed (camera sync live).
+
+**Open / not yet:**
+- Phone check pending (`192.168.0.122:8001?extrusion=indoor3d`).
+- Scale/zoom vs fake not compared side-by-side yet (fake was in all-levels stack view).
+- Hover preview from list not mirrored to 3D. Floors L1–L9 not in 3D (G only).
+
+**Lesson:** the Three material order for `ExtrudeGeometry` is `[caps, sides]`. Swapping it made tops look dark; a typo (`matTop`) once blanked the whole mode.
+
+## Checkpoint 16 — 2026-12-05 (true center pivot — Option A — FIXED, owner-verified, `?v=66`)
+
+**Owner ask:** 3D map pivots at the edge, not the center — why?
+
+**Root cause:** Codrops template left-bias. `.mall { perspective-origin: 0% 50% }` pins the vanishing point to the left edge, and `.surroundings,.levels { left:45% }` shoves the plate right to clear the 300px left sidebar. `transform-origin` itself is still `50% 50%` (element center), but perspective makes the rotation read as edge-hinged. JS `rebuildTx()` just rotates around that center + `translate(pan)` — pivot never moved.
+
+**What shipped (on `beta` @ `73bcdfa`; `?v=66`):**
+- `map/css/style.css` — `perspective-origin: 0% 50% → 50% 50%` + `.surroundings,.levels { left:45% → 50% }` (both move same delta, so LG footprint vs `surroundings.svg` stays pixel-aligned; `surroundings__map {left:11.05% top:20.89%}` untouched). Braces `256/256`.
+- `map/index.html` — `style.css?v=65→66`, `main.js?v=65→66`, `debug.js?v=65→66`.
+- `map/js/debug.js` — `APP_VERSION v65→v66`.
+
+**Verified:** LAN `http://192.168.0.122:8001` serves `200` with `v=66`; CSSOM `perspective-origin 50% 50%` + `left 50%` live. Owner-verified on device: pivot now at plate center, orbit feels centered in `.main` (sidebar open = center of map area, hidden = center of full width).
+
+**Open threads / TODO (owner):**
+- M7 L1–L9 SVGs; M10 Sheet sync, search/a11y, CHANGELOG + README.
+- No commit or push; owner decides.
+
 ## Checkpoint 7 — 2026-12-05 (minimizable info sheet — FIXED, owner-verified on Android, `?v=24`)
 
 **Owner ask:** minimize the location sheet without losing the selection — minimized shows the name header only.
