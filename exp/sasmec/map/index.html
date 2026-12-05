@@ -11,7 +11,7 @@
 	<meta name="author" content="Codrops" />
 	<link rel="shortcut icon" href="favicon.ico">
 	<link rel="stylesheet" type="text/css" href="css/normalize.css" />
-	<link rel="stylesheet" type="text/css" href="css/style.css?v=7" />
+	<link rel="stylesheet" type="text/css" href="css/style.css?v=65" />
 	<script src="js/modernizr-custom.js"></script>
 </head>
 
@@ -303,7 +303,7 @@
 			</header>
 			<div class="mall">
 				<div class="surroundings">
-					<img class="surroundings__map" src="img/surroundings.svg" alt="Surroundings" />
+					<img class="surroundings__map" src="img/surroundings.svg?v=58" alt="Surroundings" />
 				</div>
 				<div class="levels">
 
@@ -5267,6 +5267,9 @@
         </div>
     </div>
 
+    <button class="boxbutton boxbutton--dark content__minimize content__button--hidden" aria-label="Minimize details"><svg class="icon icon--angle-down">
+            <use xlink:href="#icon-angle-down"></use>
+        </svg></button>
     <button class="boxbutton boxbutton--dark content__button content__button--hidden" aria-label="Close details"><svg class="icon icon--cross">
             <use xlink:href="#icon-cross"></use>
         </svg></button>
@@ -5276,6 +5279,9 @@
 		</div>
 		
 		<!-- /main -->
+<button id="sidebar-toggle" class="boxbutton boxbutton--dark sidebar-toggle" aria-label="Hide location list" aria-expanded="true"><svg class="icon icon--angle-down">
+        <use xlink:href="#icon-angle-down"></use>
+    </svg></button>
 <aside class="spaces-list" id="spaces-list">
     <div class="search">
         <input class="search__input" placeholder="Search..." />
@@ -5286,6 +5292,10 @@
     <span class="label">
         <input id="sort-by-name" class="label__checkbox" type="checkbox" aria-label="Show alphabetically" />
         <label class="label__text">A - Z</label>
+    </span>
+    <span class="label">
+        <input id="toggle-3d" class="label__checkbox" type="checkbox" checked aria-label="Toggle 3D blocks" />
+        <label class="label__text">3D</label>
     </span>
     <ul class="list grouped-by-category">
         <li class="list__item" data-level="1" data-floor="G" data-category="1" data-space="G-01"><a href="#" class="list__link">Pusat Penilaian Kehamilan</a></li>
@@ -5365,6 +5375,6 @@
 	<!-- /container -->
 	<script src="js/classie.js"></script>
 	<script src="js/list.min.js"></script>
-	<script src="js/main.js?v=7"></script>
-	<script src="js/debug.js"></script>
+	<script src="js/main.js?v=65"></script>
+	<script src="js/debug.js?v=65"></script>
 </body>

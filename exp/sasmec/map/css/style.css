@@ -150,10 +150,12 @@ button:focus {
 .main {
 	position: fixed;
 	top: 0;
-	left: 0;
+	left: 300px;
 	overflow: hidden;
 	width: calc(100vw - 300px);
 	height: 100vh;
+	-webkit-transition: left 0.4s cubic-bezier(0.2, 1, 0.3, 1);
+	transition: left 0.4s cubic-bezier(0.2, 1, 0.3, 1);
 	cursor: grab;
 	touch-action: none;
 	-webkit-tap-highlight-color: transparent;
@@ -164,6 +166,15 @@ button:focus {
 
 .main.is-dragging {
 	cursor: grabbing;
+}
+/* pan/zoom-follow must be instant: the 0.3s transform transition on .levels
+   (meant for expand/stack fly-ins) makes the floor trail .surroundings, which
+   has no transform transition — visible as lag + detachment. Fly-ins happen on
+   tap, never mid-gesture, so they are untouched. */
+.main.is-dragging .levels,
+.main.is-zooming .levels {
+	-webkit-transition: none;
+	transition: none;
 }
 
 .mall {
@@ -185,6 +196,18 @@ button:focus {
 	-webkit-transform: translate3d(0,-25%,0) scale3d(0.8,0.8,1);
 	transform: translate3d(0,-25%,0) scale3d(0.8,0.8,1);
 }
+/* M9d: with the sidebar hidden, the scene container spans the full screen (no zoom), and the
+   hidden panel must not create page overflow (that grew the scrollbars and clipped the edge toggle).
+   Scoped to wide screens: narrow screens never hide the sidebar (toggle is display:none). */
+@media screen and (min-width: 65.626em) {
+	body.sidebar-hidden .main {
+		width: 100vw;
+		left: 0;
+	}
+	body.sidebar-hidden {
+		overflow: hidden;
+	}
+}
 
 .surroundings,
 .levels {
@@ -199,8 +222,8 @@ button:focus {
 	height: 128vmin;
 	margin: -64vmin 0 0 -96vmin;
 	pointer-events: none;
-	-webkit-transition: opacity 0.8s;
-	transition: opacity 0.8s;
+	-webkit-transition: opacity 0.8s, left 0.4s cubic-bezier(0.2, 1, 0.3, 1);
+	transition: opacity 0.8s, left 0.4s cubic-bezier(0.2, 1, 0.3, 1);
 	-webkit-transform-style: preserve-3d;
 	transform-style: preserve-3d;
 }
@@ -209,6 +232,14 @@ button:focus {
 	opacity: 0.3;
 	max-width: 100%;
 	display: block;
+	/* footprint-aligned: same Illustrator units as the inline LG plate (1 unit =
+	   96/963.64 vmin), translated by the artboard delta (+268.92,+52.85 units).
+	   Left/top are tuned so both footprints land on the same screen pixels. */
+	position: absolute;
+	left: 11.05%;
+	top: 20.89%;
+	width: 181.07vmin;
+	height: auto;
 }
 
 .surroundings--hidden {
@@ -219,8 +250,8 @@ button:focus {
 	width: 96vmin;
 	height: 64vmin;
 	margin: -32vmin 0 0 -48vmin;
-	-webkit-transition: -webkit-transform 0.3s;
-	transition: transform 0.3s;
+	-webkit-transition: -webkit-transform 0.3s, left 0.4s cubic-bezier(0.2, 1, 0.3, 1);
+	transition: transform 0.3s, left 0.4s cubic-bezier(0.2, 1, 0.3, 1);
 	-webkit-transform-style: preserve-3d;
 	transform-style: preserve-3d;
 }
@@ -374,7 +405,8 @@ button:focus {
 .levels--selected-10 .level:not(.level--10)
 {
 	opacity: 0;
-	/* fade out all others */
+	/* fade out all others + let taps fall through to the current level (M9b: opacity:0 planes still eat hits) */
+	pointer-events: none;
 }
 
 /* Other levels */
@@ -494,15 +526,17 @@ button:focus {
 }
 
 
-/* Level nav */
+/* Level nav — left rail on all screens, below the sidebar toggle + clear of the header */
 .mallnav {
 	position: absolute;
-	top: 0;
-	right: 0;
+	top: 172px;
+	left: 12px;
 	text-align: center;
-	-webkit-transition: opacity 0.8s;
-	transition: opacity 0.8s;
+	-webkit-transition: opacity 0.8s, left 0.4s cubic-bezier(0.2, 1, 0.3, 1), right 0.4s cubic-bezier(0.2, 1, 0.3, 1);
+	transition: opacity 0.8s, left 0.4s cubic-bezier(0.2, 1, 0.3, 1), right 0.4s cubic-bezier(0.2, 1, 0.3, 1);
 }
+/* With the sidebar hidden the map spans the full width incl. under the header —
+   (rail keeps its slot; toggle glides screen-edge at the same height). */
 
 .mallnav--hidden {
 	pointer-events: none;
@@ -520,6 +554,7 @@ button:focus {
 	color: #fff;
 	border: 0;
 	background: #d7d7dc;
+	border-radius: 12px;
 }
 
 .boxbutton--dark {
@@ -594,6 +629,31 @@ button:focus {
 .dept--preview polygon {
 	fill: #fff9c4 !important;
 	transition: fill 0.18s ease;
+}
+/* M9k: dept-only fake extrusion — walls rise from the plate, detailed faces
+   live on a raised cap clone (+3.60vmin); the original dept group is hidden
+   (still queryable for pins/highlight mapping). */
+.level--1 > svg {
+	display: block;
+}
+.level--1 #deparment_space {
+	visibility: hidden;
+}
+.dept-extrude {
+	position: absolute;
+	top: 0;
+	left: 0;
+	pointer-events: none;
+}
+.dept-extrude .dept-side {
+	fill: #1e5c61;
+	stroke: none;
+}
+body.flat-depts .dept-extrude {
+	display: none;
+}
+body.flat-depts .level--1 #deparment_space {
+	visibility: visible;
 }
 
 .level--current .map__space {
@@ -685,6 +745,134 @@ button:focus {
 	opacity: 1;
 }
 
+/* Minimized sheet (M9c): header strip only — pin, highlight, list row and URL all stay.
+   px-sized (not em): mobile font inflation must never collapse or clip the strip. */
+/* M9f: unified info component — ONE fixed bottom bar (the minibar pattern wins).
+   .content stays off-screen when idle (hover-preview geometry untouched);
+   .content--open docks it as the bar; .content--min collapses details in place.
+   #minibar retired: no more sheet/bar swap, no text/color copying. */
+.content.content--open {
+	position: fixed;
+	top: auto;
+	bottom: 0;
+	left: 300px;
+	right: 0;
+	width: auto;
+	height: auto;
+	z-index: 1600;
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	background: #d7d7dc;
+	padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+	box-shadow: 0 -2px 12px rgba(0,0,0,0.18);
+	-webkit-transition: opacity 0.22s ease, -webkit-transform 0.22s ease;
+	transition: opacity 0.22s ease, transform 0.22s ease;
+	animation: barIn 0.35s cubic-bezier(0.2, 1, 0.3, 1);
+}
+@keyframes barIn {
+	from { transform: translateY(40px); opacity: 0; }
+	to { transform: none; opacity: 1; }
+}
+/* closing fade (JS drops --open after 240ms) */
+.content.content--open.content--closing {
+	opacity: 0;
+	transform: translateY(16px);
+}
+/* the open panel becomes the bar body; sibling panels stay hidden (hover peek
+   only exists while closed — same as the retired minibar era) */
+.content--open .content__item {
+	display: none;
+}
+.content--open .content__item--current {
+	display: block;
+	position: static;
+	flex: 1 1 auto;
+	min-width: 0;
+	height: auto;
+	padding: 0;
+	transform: none;
+	max-height: 62vh;
+	overflow: auto;
+	animation: itemIn 0.3s ease;
+}
+@keyframes itemIn {
+	from { opacity: 0; }
+	to { opacity: 1; }
+}
+/* details height is measured in JS (no magic numbers); opacity steadies the ends */
+.content__item-details {
+	transition: max-height 0.35s ease, opacity 0.25s ease;
+}
+.content__minimize,
+.content__button {
+	position: static;
+	flex-shrink: 0;
+	-webkit-transition: opacity 0.3s 0.7s;
+	transition: opacity 0.3s 0.7s;
+}
+/* collapsed bar keeps the retired minibar's slimmer buttons (expanded keeps 2em) */
+.content--open.content--min .content__minimize,
+.content--open.content--min .content__button {
+	font-size: 1.2em;
+}
+@media (prefers-reduced-motion: reduce) {
+	.content.content--open {
+		animation: none;
+	}
+	.content--open .content__item--current {
+		animation: none;
+	}
+}
+@media screen and (max-width: 65.625em) and (prefers-reduced-motion: reduce) {
+	.content--open .content__item--current > .content__item-title,
+	.content--open .content__item--current .content__item-details > * {
+		animation: none;
+	}
+}
+
+/* M9d: desktop sidebar toggle — docks top (y96, same row as the rail) instead of mid-screen.
+   Open: parked at the panel's right edge; hidden: glides to the screen edge. */
+.sidebar-toggle {
+	position: fixed;
+	top: 96px;
+	z-index: 200;
+	-webkit-transition: left 0.4s cubic-bezier(0.2, 1, 0.3, 1);
+	transition: left 0.4s cubic-bezier(0.2, 1, 0.3, 1);
+}
+body:not(.sidebar-hidden) .sidebar-toggle {
+	left: 312px;
+}
+body.sidebar-hidden .sidebar-toggle {
+	left: 12px;
+}
+/* M9d: rail stays put in both states — toggle (y96–160) and rail (from y172) never share a row. */
+.sidebar-toggle svg {
+	transition: transform 0.3s ease;
+}
+body:not(.sidebar-hidden) .sidebar-toggle svg {
+	transform: rotate(90deg);
+}
+body.sidebar-hidden .sidebar-toggle svg {
+	transform: rotate(-90deg);
+}
+.spaces-list,
+.search {
+	transition: transform 0.4s cubic-bezier(0.2, 1, 0.3, 1);
+}
+body.sidebar-hidden .spaces-list,
+body.sidebar-hidden .search {
+	transform: translateX(-100%);
+}
+/* M9d: scene was composed for a covered right edge — recenter on the full width */
+/* M9d: recentering retired — with left-origin scaling the 45% base position is already
+   correct; an extra shift would overshoot into right-edge crop. */
+body.sidebar-hidden .content.content--open {
+	left: 0;
+}
+
+/* M9f: #minibar retired — the unified bar above replaces the sheet/bar swap. */
+
 .content__meta {
 	margin: 0;
 	font-size: 0.85em;
@@ -707,14 +895,6 @@ button:focus {
 	margin: 7vmin 0 0 0;
 }
 
-.content__button {
-	position: absolute;
-	top: -100%;
-	right: 0;
-	-webkit-transition: opacity 0.3s 0.7s;
-	transition: opacity 0.3s 0.7s;
-}
-
 .content__button--hidden {
 	pointer-events: none;
 	opacity: 0;
@@ -727,7 +907,7 @@ button:focus {
 .spaces-list {
 	position: absolute;
 	top: 0;
-	right: 0;
+	left: 0;
 	width: 300px;
 	min-height: 100vh;
 	padding: 5em 0 1em;
@@ -738,8 +918,8 @@ button:focus {
 	position: fixed;
 	z-index: 100;
 	top: 0;
-	right: 0;
-	left: calc(100vw - 300px);
+	left: 0;
+	right: calc(100vw - 300px);
 }
 
 .search__input {
@@ -792,9 +972,12 @@ button:focus {
 
 .list__item {
 	font-size: 1.05em;
-	line-height: 1;
+	line-height: 1.4;
 	position: relative;
-	display: block;
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 8px;
 }
 
 .list__item:first-child {
@@ -854,11 +1037,11 @@ button:focus {
 .list__item::after {
 	content: attr(data-floor) ' / ' attr(data-space);
 	font-size: 0.65em;
-	line-height: 3;
-	position: absolute;
-	top: 0;
-	right: 0;
-	padding: 0 0.5em;
+	line-height: 1.4;
+	position: static;
+	flex-shrink: 0;
+	white-space: nowrap;
+	padding: 0.5em 0.5em 0.5em 0;
 	pointer-events: none;
 	color: #c7c7c9;
 }
@@ -866,6 +1049,8 @@ button:focus {
 .list__link {
 	font-size: 0.85em;
 	display: block;
+	flex: 1 1 auto;
+	min-width: 0;
 	padding: 0.5em 0.5em 0.5em 0;
 	-webkit-tap-highlight-color: transparent;
 }
@@ -1046,16 +1231,17 @@ button:focus {
 @media screen and (max-width: 65.625em), screen and (max-height: 40.625em) {
 	.main {
 		width: 100vw;
+		left: 0;
 	}
 	.spaces-list,
 	.search {
 		width: 100vw;
-		right: 100%;
-		left: auto;
+		left: -100%;
+		right: auto;
 	}
 	.spaces-list--open,
 	.spaces-list--open .search {
-		right: 0;
+		left: 0;
 	}
 	.open-search,
 	.close-search {
@@ -1065,8 +1251,12 @@ button:focus {
 		right: 0;
 		z-index: 1000;
 	}
-	.mallnav {
-		top: 4em;
+	/* M9d: side buttons live on the left with the left sidebar.
+	   Sheet (▼/×) and minibar buttons stay right. */
+	.open-search {
+		left: 12px;
+		top: 12px;
+		right: auto;
 	}
 	.container {
 		overflow: hidden;
@@ -1074,12 +1264,96 @@ button:focus {
 	.container--overflow {
 		overflow: auto;
 	}
+	/* M9d: mobile keeps its own search open/close flow — no sidebar toggle */
+	.sidebar-toggle {
+		display: none;
+	}
 	.content__item {
 		overflow: auto;
 	}
+	/* M9f: unified bar runs full width on small screens (sidebar is off-canvas) */
+	.content.content--open {
+		left: 0;
+	}
+	/* M9f-flat (narrow only; desktop keeps the nested flex row): the open panel
+	   dissolves — title / meta / desc become direct grid rows of the bar, buttons
+	   ride row 1. Header slim (desc lives below it), every row left-edged. */
+	.content.content--open {
+		display: grid;
+		grid-template-columns: 1fr auto auto;
+		align-items: start;
+		gap: 0 10px;
+	}
+	.content--open .content__item--current,
+	.content--open .content__item--current .content__item-details {
+		display: contents;
+	}
+	.content--open .content__item--current > .content__item-title {
+		grid-column: 1;
+		grid-row: 1;
+	}
+	.content--open .content__minimize {
+		grid-column: 2;
+		grid-row: 1;
+	}
+	.content--open .content__button {
+		grid-column: 3;
+		grid-row: 1;
+	}
+	.content--open .content__item--current .content__meta {
+		grid-column: 1 / -1;
+		grid-row: 2;
+	}
+	.content--open .content__item--current .content__desc {
+		grid-column: 1 / -1;
+		grid-row: 3;
+	}
+	/* narrow collapse animates the rows themselves (desktop animates .content__item-details) */
+	.content--open .content__item--current .content__meta,
+	.content--open .content__item--current .content__desc {
+		transition: max-height 0.35s ease, opacity 0.25s ease;
+	}
+	.content--open .content__item--current > .content__item-title,
+	.content--open .content__item--current .content__item-details > * {
+		animation: itemIn 0.3s ease;
+	}
+	/* M9f: retired with #minibar (unified bar keeps one title style per width) */
+	/* M9c: expanded sheet on small screens — keep wide titles clear of the ▼/× buttons.
+	   px paddings (em never cleared the 2em×2em buttons); buttons slimmed to match minibar. */
+	/* M9f: button clearance only matters while closed (open bar carries buttons in flow) */
+	.content:not(.content--open) .content__item {
+		padding-left: 24px;
+		padding-right: 104px;
+	}
+	.content__minimize,
+	.content__button {
+		font-size: 1.2em;
+	}
+	/* M9c: sheet buttons slimmed on small screens; expanded title left-aligned,
+	   sitting tight above the meta line */
+	.content__item-title {
+		text-align: left;
+		padding-bottom: 0.2em;
+	}
+	/* M9f-flat: narrow bar is one left-edged column — header, meta, desc.
+	   Flat grid rows align themselves; no nested-box axes to disagree.
+	   v54 trial: desc centered (title/meta stay left — compare and judge). */
+	.content--open .content__item--current .content__item-details,
+	.content--open .content__item--current .content__meta {
+		text-align: left;
+	}
+	.content--open .content__item--current .content__desc {
+		text-align: center;
+	}
+	/* (narrow minibar rule retired with #minibar — see M9f full-width rule above) */
 	.codrops-header {
 		padding-right: 4em;
 		text-align: left;
+		/* M9d: make room for the left-rail search button */
+		left: 76px;
+	}
+	.mallnav {
+		top: 88px;
 	}
 }
 

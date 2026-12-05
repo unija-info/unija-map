@@ -1,6 +1,233 @@
 # DEV_NOTES — exp/sasmec
 
-Experiment: indoor 3D map for SASMEC @IIUM. Branch `beta`. Nothing committed or pushed yet. Plan lives in `PLAN.md`; this file is the session log.
+Experiment: indoor 3D map for SASMEC @IIUM. Branch `beta`. Plan lives in `PLAN.md`; this file is the session log.
+
+## Checkpoint 7 — 2026-12-05 (minimizable info sheet — FIXED, owner-verified on Android, `?v=24`)
+
+**Owner ask:** minimize the location sheet without losing the selection — minimized shows the name header only.
+
+**What shipped (UNCOMMITTED on `beta` @ `c9734d3`; `?v=10`):**
+- `map/index.html` — chevron button (`content__minimize`, reuses `icon-angle-down/up`) beside ×, hidden until open.
+- `map/css/style.css` — `.content--min`: sheet shrinks to 84px strip (px-sized, not em — mobile font inflation must not collapse it; title ellipsis + `text-size-adjust:100%` + zero bottom padding), details `display:none`, 0.4s height transition. Narrow screens (≤65.625em) get 112px — desktop 84px approved, phone titles needed the headroom. Not a positioning change — slide math untouched.
+- `map/js/main.js` — `toggleMinimize(force)`; minimize keeps pin/highlight/list/URL, un-shrinks map (`mall--content-open` off); expand restores. `openContent` auto-expands on new selection; `closeContentArea` resets min state + chevron. Title-strip tap toggles (title-rect check, details text stays selectable); chevron button toggles; × still full-closes.
+- `map/js/debug.js` `APP_VERSION v10`.
+
+**Verified (in-app browser, temp `127.0.0.1:8125`, LAN `:8000` left running):**
+- Minimize → strip (details `none`, title 827px), pin active, 1 selected, URL keeps `#G-04`, map full-size.
+- Title tap → expanded, details back, selection intact.
+- Minimized + tap G-06 list link → auto-expand on G-06, URL `#G-06`.
+- × → full clear (current null, hash cleared, floor kept, 0 selected/pins).
+- Follow-up: owner reported mobile strip too short → px sizing + 112px narrow-screen rule (`?v=11`); desktop stays 84px (media query scoped, verified `matchMedia` false on wide viewport). Long names wrap to 2 lines in the strip on narrow screens (`-webkit-line-clamp: 2`, `?v=12`); desktop keeps 1-line ellipsis. Owner: still cut — but `?debugpage` showed v10, which turned out to be CORRECT (APP_VERSION was never bumped past v10 while CSS went to v13: split-brain versioning, my fault). Moved to content-sized strip: `height:auto` + `min-height` (84 desktop / 96 narrow), full wrap no clamp, title left-aligned on mobile incl. expanded mode, `.content--min .content__item{height:auto}` hardening (`?v=13`). Minimize snaps instead of sliding (CSS can't animate to auto).
+- `node --check` clean both files; 0 console errors.
+- `?v=14`: unified version everywhere (CSS link, both scripts, `APP_VERSION`) — debug number now identifies the whole deploy. `?debugpage` snapshot gains `minSheet` (`css` loaded file, `narrowMQ`, viewport width, title computed whiteSpace/display/align/height/clip, strip height/min-height/min flag) so the phone reports which rule drops instead of guessing from pixels.
+- Verified narrow behavior in test browser (1000px viewport, MQ matches): minimized G-11 strip settles at 96px, title `whiteSpace normal / display block / textAlign left`, no clip flags, 0 errors. (First read showed 350px — mid-transition artifact of the 0.4s height slide; settled value is correct.)
+- `?v=16`: sidestep — dedicated `#minibar` fixed bottom strip (normal flow, outside the 3D sheet). Narrow screens: minimize hides the transformed sheet entirely and shows the minibar with the full name (copies title color); ▲/name-tap expands, × full-closes. Desktop keeps the shrinking strip. Verified narrow: minibar 62px with full "Klinik Obstetrik & Ginekologi", sheet `display:none`, ▲ restores, × clears to `?floor=G`; 0 errors.
+- `?v=17`: expanded sheet follows the minibar contract on narrow screens — title clears the buttons with px padding (116px wasn't enough: buttons are 2em×2em ≈64px each + offsets ≈102px intrusion, worse with inflation) plus buttons slimmed to minibar size (`font-size:1.2em`). Verified narrow: longest G-12 title clears ▼ by +20px (was −25px), 0 errors. Desktop untouched.
+- `?v=18`: smoother minimize — minibar slides up + fades in (`minibarIn` 0.35s, `prefers-reduced-motion` respected); sheet fades out over 0.25s before hiding. Rapid toggle guarded (pending fade cancelled; re-open path can never strand the sheet invisible). Verified narrow: animation runs on appear, rapid minimize→expand restores sheet fully opaque, settled state = minibar 62px + sheet hidden, 0 errors.
+- `?v=19`: smoother expand — minibar slides back down + fades (`minibarOut` 0.3s, placed after entrance rule so equal-specificity later-wins; ordering bug caught live: entrance was replaying instead). Rapid re-minimize mid-exit and × mid-exit both tidy the leaving state. Verified narrow: min↓→▲→▼ chaos ends minimized with full name, × clears to `?floor=G`, 0 errors.
+- `?v=21`: all buttons rounded globally (`.boxbutton{border-radius:12px}` — mall nav, search, sheet, minibar, desktop + mobile). Verified: 9/9 buttons compute 12px, 0 errors.
+- `?v=22`: sheet buttons breathing room — × 12px from screen edge, ▼ 8px left of × (global base rule, both states). Verified narrow: 12px edge, ~9px gap, longest title clears ▼ (+7px, was −25px), 0 errors.
+- `?v=23`: minibar goes global — desktop minimized uses the bar too (shrinking strip retired: its buttons dangled above short strips). One minimize path, no width branches. Verified: minibar in/out animations, expand/close/rapid-toggle, rounded buttons, 0 errors.
+- `?v=24`: minibar respects the desktop sidebar — ends at its 300px panel instead of sliding under it (that buried the ▲/× on wide screens); narrow keeps full width. Verified narrow: full-width bar, buttons visible, 0 errors.
+- Owner verification 2026-12-05: minibar + smooth expand + button clearance all good on Android ("good enough"). M9c closed.
+
+**Open threads / TODO (owner):**
+- Owner verified on Android 2026-12-05: minibar shows full names, expanded title clears buttons, both directions glide ("good enough"), rapid taps safe. M9c closed.
+- M7 L1–L9 SVGs; M10 Sheet sync, search/a11y, CHANGELOG + README.
+- No commit or push; owner decides.
+
+## Checkpoint 8 — 2026-12-05 (desktop sidebar LEFT + collapse toggle — FIXED, owner-verified on desktop, `?v=44`)
+
+- `?v=32`: no scrollbars or clipping while the sidebar is hidden — the off-canvas panel was creating page overflow, which grew the scrollbars and pushed the edge toggle under them. Wide screens now set `overflow:hidden` on body while hidden (and keep `.main` at full width). Verified: usable width = window width (1119 = 1119), toggle right edge at viewport edge, 0 errors.
+- `?v=33`: sidebar moved LEFT (`.spaces-list`/`.search`/`.main`/toggle/minibar all mirrored; scene composition preserved — everything lives in `.main`, which just shifts). Chevron directions flipped (◀ collapse / ▶ expand); mobile drawer now slides from the left; wide-desktop visual left to owner.
+- `?v=34`: nav cluster off the corner — `.mallnav{top:12px;right:12px}` (narrow keeps `top:4em`). Verified: 12px right gap, mobile top offset intact, 0 errors.
+- `?v=35`: side buttons follow the sidebar left on small screens (search at left, nav trio at 12px; sheet + minibar buttons stay right). Verified narrow: buttons inside viewport, sheet × still right, 0 errors.
+- `?v=36`: true left rail on small screens — search at 12,12 + nav stack at top:88 (12px gaps, equal widths), header shifted right to clear the button. Verified: no overlaps, header starts exactly where the button ends, 0 errors.
+- `?v=37`: left rail on all screens — mallnav trio parks top-left of the map (right of the sidebar); hidden-state glide verified, 0 errors.
+- `?v=38`: rail parks below the header on all screens (measured header 82px tall → rail top:96px, one value everywhere; move-right-on-hide deleted). Verified narrow: 14px air, hidden state keeps it left, 0 errors.
+- `?v=39`: hamburger toggle — CSS-drawn ☰ replaces the collapsed chevron (‹ stays for expanded); on small screens it replaces the magnifier in the same slot and toggles the panel both ways. Verified: top-left 12,12, icon swap, open→aria true→close, magnifier gone, 0 errors. REVERTED per owner (see v40).
+- `?v=40`: reverted the hamburger (owner asked rollback) — magnifier back on mobile, chevron toggle desktop-only. Verified: hamb markup gone, toggle hidden on narrow, magnifier 12,12 opens panel, 0 errors.
+- `?v=41`: toggle docks top (y96, same row as rail) instead of mid-screen; open at panel edge (x228), hidden glides to screen edge; rail vacates left when hidden (restored rule). Verified narrow unaffected + CSSOM rules, 0 errors; wide row layout left to owner.
+- `?v=42`: one left column on desktop — sidebar toggle on top (x312), nav trio below it (y172); hidden state keeps toggle screen-edge + rail right (both verified paths). Verified narrow rail untouched + CSSOM rules, 0 errors; wide column left to owner.
+- `?v=43`: rail no longer jumps right on hide — that dodge rule was a leftover from when rail and toggle shared a row; stacked vertically now, so it stays left in both states. Verified narrow + CSSOM, 0 errors.
+- `?v=44`: hidden toggle aligned to the rail (left:0→12px; open state was already 312=rail). Verified rule in served CSSOM, 0 errors; wide visual left to owner.
+- `?v=31`: zoom removed — with the sidebar hidden the scene keeps its normal size; `.main` still spans the full screen (no black bar / hard edge). The freed space on the right is empty again, not cut off. Braces balanced, LAN serves 200.
+- `?v=30`: root cause of the hard edge was `.main { width: calc(100vw - 300px); overflow: hidden }` — the scene was clipped at the sidebar line. With the sidebar hidden, `.main` now spans `100vw` (wide screens only). Verified on a settled read (after a 1.5s wait, not mid-slide): `.main` 1119px = viewport, 0 errors.
+
+**Owner ask:** how to hide the sidebar on desktop (template had no toggle).
+
+**What shipped (UNCOMMITTED on `beta` @ `c9734d3`; `?v=25`):**
+- `map/index.html` — `#sidebar-toggle` chevron button (reuses `boxbutton` + `icon-angle-down`, rotates ▶/◀ by state).
+- `map/css/style.css` — panel + search slide off-canvas (`translateX(100%)`, 0.4s); toggle parks at sidebar edge / screen edge; minibar stretches full width while hidden; toggle hidden on narrow screens (mobile keeps its own flow).
+- `map/js/main.js` — `body.sidebar-hidden` toggle + aria-label/expanded sync.
+- Debugging note: transform probes kept reading identity — caused by my own 0.4s transition (every read landed mid-flight); with `transition:none` the rule applies instantly (`matrix(...,1000,0)`). Not a code bug; probe transforms with transitions disabled.
+
+**Verified:** toggle exists but hidden on narrow (mobile flow untouched); class + aria toggle both ways; transform applies; 0 console errors. Wide-desktop slide itself not renderable in this rig (1000px viewport) — owner to confirm visually.
+- `?v=26`: recenter on hide — `.levels`/`.surroundings` `left:45%→50%` (+0.4s transition). Verified narrow: settled `left:498.5px` (≈50%), floor visual center 485/1000 (was ~437, perspective tolerance ±15px); mid-transition reads kept masquerading as final values — always verify transforms after a real delay.
+- `?v=27`: fill the freed space — `.mall` scales 1.28x about viewport center when the panel hides (recentering alone only shifts ~50px; the void is 300px), combined with the content-open shrink when a sheet is open. Verified narrow: mall matrix reaches 1.28, floor widens, sidebar translates off; 0 errors. (Two red herrings debunked: mid-transition reads kept masquerading as final values; one full-page screenshot caught the panel mid-slide.)
+- `?v=28`: fill factor 1.28→1.45 (1.28 undershot: 1130px viewport needs ~1.36). Verified narrow: floor right edge reaches viewport edge (1000/1000), center 480/1000, 0 errors. Mid-transition screenshots keep catching half-slid states — only settled reads count.
+- `?v=29`: fill about the LEFT edge (`transform-origin:0 50%`, 1.4x, wide-screens-only) — center-origin wasted half the growth off the left; recenter retired (it fought left-scaling). Verified via CSSOM (both rules parsed with origin) + live simulation of the exact declarations: floor 55–820 → 76–1148 at 1000px viewport (left pinned, right fills); 0 errors.
+
+**Owner verification 2026-12-05 (desktop):** left sidebar approved; collapse toggle + one-column rail verified open and hidden; full-width map on hide with no scrollbars, clipping, or leftover void (zoom experiment landed and was then removed per owner — normal size kept). M9d closed.
+
+## Checkpoint 9 — 2026-12-05 (sidebar name/ID overlap — FIXED, owner-verified on Android, `?v=45`)
+
+**Owner report (Android, screenshot):** long location names run under their floor/ID badge — e.g. `G-03 Pejabat Pengarah & Pentadbiran`, `G-11`, `G-12` overlap `G / G-03`.
+
+**Root cause:** `.list__item::after` (the `G / G-03` badge) was `position:absolute; top:0; right:0` floating over the row, while `.list__link` reserved only `0.5em` right padding. Any name wider than ~200px slid under the badge. Bonus mismatch: `line-height:1` on the row vs `line-height:3` on the badge.
+
+**What shipped (UNCOMMITTED on `beta` @ `c9734d3`; `?v=45`):**
+- `map/css/style.css` — `.list__item` is now a flex row (`space-between`, `align-items:flex-start`, 8px gap); badge is a static right column (`position:static`, `flex-shrink:0`, `white-space:nowrap`); name link is `flex:1` + `min-width:0` so long names wrap to 2 lines instead of sliding under the ID. Global rule — desktop 300px sidebar had the same bug. `List.js` search untouched (`valueNames` still reads the link text).
+- `map/index.html` — `?v=44` → `?v=45` (css + both scripts); `map/js/debug.js` `APP_VERSION v45`.
+
+**Verified:** `node --check` clean both JS; LAN `:8001` serves index + css 200 with the new rule in the served CSSOM. Owner verified on Android 2026-12-05: `G-03`/`G-11`/`G-12` clear of their IDs — "good". M9e closed.
+
+**Open threads / TODO (owner):**
+- M7 L1–L9 SVGs; M10 Sheet sync, search/a11y, CHANGELOG + README.
+- No commit or push; owner decides.
+
+## Checkpoint 10 — 2026-12-05 (unified info component + narrow flat rows — FIXED, owner-verified mobile + desktop, `?v=54`)
+
+**Owner asks (series):** why do the floor ▲/▼ lock when a sheet is open (deliberate template lock — explained, kept); sheet buttons flush to the top edge (`?v=46`); why expanded vs minimized are different divs (minibar swap era); unify on the collapsed bar so it expands in place; buttons hidden off-screen with sidebar open (desktop); narrow title/meta/desc alignment iterations; "centered in its own div" (Inspect).
+
+**What shipped (UNCOMMITTED on `beta` @ `c9734d3`; `?v=46`→`?v=54`):**
+- `?v=46`: sheet buttons drop 12px (`top:calc(-100%+12px)`) — mirrors the 12px right gap. Title-tap toggle is deliberate M9c (big touch target; details text stays selectable) — explained, kept.
+- `?v=47`: unified bar — `.content--open` docks the sheet as a fixed bottom strip (left:300px desktop, full-width narrow/sidebar-hidden); entrance `barIn` slide+fade, close `--closing` fade + `finishClose` (240ms, mid-close tap reopens cleanly); `toggleMinimize` measures details height (no magic numbers, rapid-toggle safe); `#minibar` markup/CSS/JS deleted; per-space panels, highlight, deep links, hover-preview untouched. Title/meta/buttons share one flex row.
+- `?v=48`: `width:auto` on the open bar — base `width:100%` + `left:300px` + `right:0` over-constrained the fixed box, rendering the bar 300px too wide and pushing both buttons off-screen on desktop (narrow `left:0` masked it). Reproduced live (closeBtn x=1343 on vw=1119), re-measured inside after fix.
+- Narrow alignment arc (`?v=49`–`?v=52`): v49 all-left; v50 details-center + title tightened (0.75em→0.2em); v51 meta left; v52 desc gets its OWN direct rule — `.content__desc{text-align:left}` beats anything inherited, which is why v50/v51 never moved it. Lesson: grep the target element's own rules before claiming an inherited fix works.
+- `?v=53`: narrow-only flat rows — `display:contents` dissolves item + details under `.content--open`, title/meta/desc/buttons become direct grid rows (slim header, desc below), all left-edged. Desktop keeps nested flex (concentric, measured). `minParts()` animates details-box on desktop, meta+desc rows on narrow.
+- `?v=54`: narrow desc back to centered (title/meta left) — owner's call after A/B; centered-vs-left offset (~48px, buttons steal row space) accepted.
+
+**Verified:** `node --check` clean throughout; desktop open→min→expand→close + bar geometry measured live (in-app browser, wide); in-app narrow MQ confirmed `left:0` + grid placements parse. Owner-verified: desktop buttons on-screen + full 5-step cycle; mobile rows line up; final "all good for mobile and desktop".
+
+**Open threads / TODO (owner):**
+- M7 L1–L9 SVGs; M10 Sheet sync, search/a11y, CHANGELOG + README.
+- No commit or push; owner decides.
+
+## Checkpoint 11 — 2026-12-05 (pan everywhere + surroundings art swap & footprint alignment — FIXED, owner-verified, `?v=58`)
+
+**Owner asks:** floor rotates but can't pan (new gesture); pan jerky + detaches from road layer (two bugs, one cause); where to put the Illustrator roads export; align LG footprint with surroundings.
+
+**What shipped (UNCOMMITTED on `beta` @ `c9734d3`; `?v=55`→`?v=58`):**
+- `?v=55` pan: two-finger drag → `panX/panY` (clamped ±40% min screen dim); desktop middle-drag + Ctrl+drag (autoscroll suppressed); single-finger orbit, wheel zoom, right/Shift yaw untouched; double-tap/click reset zeroes pan. Synthetic-verify: +50/+40 midpoint → `translate(50px,40px)`, rotation frozen; pinch still zooms; reset clean.
+- `?v=56` pan smoothing: pan was rebuilding the scene transform synchronously per pointermove (layout thrash = jerk). Now gestures only set `pendingPan/pendingScale`; one rebuild per frame via the existing `scheduleApply` rAF (rotation path unchanged — conditional logic, no extra rebuilds when idle).
+- `?v=57` detach fix: `.levels` carries a 0.3s transform transition (expand/stack fly-ins) while `.surroundings` has none — every pan frame the floor trailed 0.3s behind the instant roads. `.main.is-dragging .levels { transition: none }` suspends it mid-gesture only (verified 0.3s→0s→0.3s live); fly-ins happen on tap, unaffected.
+- Surroundings swap: owner exported over `map/img/surroundings.svg` (same artboard `0 0 1817.44 2023.11` — drop-in, `?v=58` on the img URL for cache).
+- `?v=58` footprint alignment: same layer, same units, same shape translated (+268.92,+52.85 units; minor 1-corner drafting drift flagged to owner). Image pinned to plate scale (181.07vmin wide) + translated origin (`left:11.05%`, `top:20.89%`) so both footprints share screen pixels at any zoom/pan/sidebar/width. Verified rendering in stack view; owner-confirmed fit.
+
+**Verified:** `node --check` clean throughout; owner-verified pan feel + glued layers on phone, desktop bar unchanged, surroundings fit "all good".
+
+**Open threads / TODO (owner):**
+- M7 L1–L9 SVGs; M10 Sheet sync, search/a11y, CHANGELOG + README.
+- No commit or push; owner decides.
+
+## Checkpoint 12 — 2026-12-05 (free 360° spin — FIXED, owner-verified mobile + desktop, `?v=59`)
+
+**Owner ask:** why can't the floor rotate a full 360 (inherited `rz` clamp −85°…+25°, template guardrail — explained, owner picked full-free over widen-or-keep).
+
+**What shipped (UNCOMMITTED on `beta` @ `c9734d3`; `?v=59`):**
+- `map/js/main.js` — single-finger `pendingRZ` clamp removed (one line); `rx` tilt fence (10…85) kept so the plate never goes flat/edge-on; `ry` yaw, pan, zoom, resets untouched. Rotation math is continuous so pins/labels stay upright at any angle via the existing counter-rotation vars.
+
+**Verified:** synthetic 500px drag spun `rz` −45°→+105° through the old wall; hard downward drag fenced at `rx` 10°; double-click resets to −45°; `node --check` clean both files. Owner-verified: full spin good on phone + desktop, backside acceptable.
+
+**Open threads / TODO (owner):**
+- M7 L1–L9 SVGs; M10 Sheet sync, search/a11y, CHANGELOG + README.
+- No commit or push; owner decides.
+
+## Checkpoint 13 — 2026-12-05 (wheel-zoom layer split — FIXED, owner-verified on desktop, `?v=60`)
+
+**Owner report:** pan glued after v57, but zoom in/out splits the layers mid-gesture (reunite after) — confirmed transition bug, not positioning (owner-verified reunite).
+
+**Root cause:** pinch sets `is-dragging` (covered by the v57 transition-suspend rule) but wheel never does — so each wheel tick the roads snapped instantly while the floor eased 0.3s behind. Same asymmetry as v57, different trigger.
+
+**What shipped (UNCOMMITTED on `beta` @ `c9734d3`; `?v=60`):**
+- `map/js/main.js` — wheel ticks add transient `is-zooming` (160ms idle debounce, `mainEl._zoomT` pattern); `map/css/style.css` — `.main.is-zooming .levels { transition: none }` joins the v57 rule (+ comment touch-up). Pinch, resets, fly-ins, pan untouched.
+
+**Verified:** mid-burst `is-zooming` + `0s`; 600ms idle → cleared + `0.3s` restored; `node --check` clean both files. Owner-verified on desktop.
+
+**Open threads / TODO (owner):**
+- M7 L1–L9 SVGs; M10 Sheet sync, search/a11y, CHANGELOG + README.
+- No commit or push; owner decides.
+
+## Checkpoint 14 — 2026-12-05 (dept 3D: upward extrusion + denser stack + flat toggle — owner-verified, `?v=63`)
+
+**Owner asks:** extrude dept shapes so flat reads 3D; then flip it upward not downward; stacked sides look combed/stepped; add a disable option.
+
+**What shipped (UNCOMMITTED on `beta`; `?v=61`→`?v=63`):**
+- `?v=61` first pass (downward slab, 8 layers) — superseded same session, not checkpointed alone.
+- `?v=62` upward rebuild: 7 wall silhouettes rise 0.45→3.15vmin from the plate + a detailed cap clone (+3.60vmin) carrying the full dept art; original `#deparment_space` hidden (still queryable for pins/mapping); `.level__pins` lifted +3.6vmin so pins ride the raised tops; `highlightDept`/`previewDept` mirror classes onto cap clones (`data-n`). No direct shape tap handlers existed (pins/list/search only) — hiding originals broke no path.
+- `?v=63` smooth + toggle: walls 7→14 at 0.24vmin spacing (same 3.6 height), sides darkened `#2a7379`→`#1e5c61`; "3D" sidebar checkbox (checked default) + `?flat=1` boot param + `localStorage` persistence; flat mode hides walls, restores originals, drops pins to 0.
+
+**Verified:** clones align 0.0px with transforms off (parallax deltas are the extrusion itself); 14 walls + 14-group cap at +31px with pins; selection mirror (G-04 yellow on cap); toggle both directions + `?flat=1` boot + remembered choice; `node --check` clean. Owner-verified on phone: sides smooth, upward look good, toggle works — "all good".
+
+**Open threads / TODO (owner):**
+- M7 L1–L9 SVGs; M10 Sheet sync, search/a11y, CHANGELOG + README.
+- No commit or push; owner decides.
+
+## Checkpoint 15 — 2026-12-05 (22 walls + `?extrusion=` test switch — live-verified here, phone check pending, `?v=65`)
+
+**Owner asks:** stack more layers; add `?extrusion=true`/`fake` test switch (fake = current approach).
+
+**What shipped (UNCOMMITTED on `beta` @ `c9734d3`; `?v=64`→`?v=65`):**
+- `?v=64`: walls 14→22, spacing self-computing (`step = capH/(walls+1)`) so any future count lands exactly on the cap. 308 side shapes. Edge-on test shot reads solid.
+- `?v=65` `?extrusion=fake|flat|real` (default `fake`; `?flat=1` kept as alias; bogus values fall back cleanly, page never breaks). `real` unbuilt → renders `fake` + `console.warn`, no UI branch. Effective mode exposed as `window.__sasmecExtrusion` + `?debugpage` snapshot block + clickable fake/flat flag rows at the overlay bottom. Precedence URL > checkbox > stored; explicit URL never wipes the stored choice (`setFlat` persist flag).
+
+**Verified (test browser @ ~1119px, NOT yet owner-verified on phone):** full matrix — default fake; `=flat` flat + storage untouched; plain reload back to fake; `=real` effective fake/requested real; `=bogus` safe fallback; `?flat=1` alias; debugpage overlay shows extrusion block + flag rows. `node --check` clean both files.
+
+**Open threads / TODO (owner):**
+- Phone-verify `?v=64`/`?v=65` (smoothness at deep zoom, toggle, shareable fake-vs-flat links).
+- M7 L1–L9 SVGs; M10 Sheet sync, search/a11y, CHANGELOG + README.
+- No commit or push; owner decides.
+
+## Checkpoint 6 — 2026-12-05 (dead pins + stuck hover-preview — FIXED, owner-verified on Android, `?v=9`)
+
+**Owner report (Android, LAN `192.168.50.199:8000`):** after zoom/rotate, all G pins dead (tap, no response); double-tap reset revives. Search result for same room still opens sheet. Plus: tapping multiple locations leaves the previous room's pale hover highlight stuck (mobile only).
+
+**Root causes:**
+- Dead pins: non-current levels sit at `opacity: 0` but still eat hits; after rotation their 3D planes cover the current floor's pins (their click handler returns `false` when expanded → silence). `.surroundings` already `pointer-events: none` (style.css:201) — innocent. Search path works because it never goes through pin hit-testing.
+- Stuck preview: touch fires list/pin `mouseenter` without a matching `mouseleave`, so `.dept--preview` is never removed. Desktop unaffected.
+
+**What shipped (UNCOMMITTED on `beta` @ `c9734d3`; `?v=9`):**
+- `map/css/style.css` — faded-out levels (`levels--selected-N .level:not(.level--N)`) get `pointer-events: none`. Auto-scoped to expanded state (selector needs `levels--selected-*`), so stack-view floor entry clicks keep working. Not a positioning change — layout math untouched.
+- `map/js/main.js` — `clearHighlight()` also drops `.dept--preview`; `openContent()` drops stuck `.content__item--hover`. Preview `mouseenter`/`mouseleave` wiring unchanged.
+- `map/index.html` — `style.css?v=8`, `main.js?v=9`, `debug.js?v=9`; `debug.js` `APP_VERSION v9`.
+
+**Verified (in-app browser, temp `127.0.0.1:8124`, LAN `:8000` left running):**
+- Hard rotate (`rx30/rz-70/ry25`) → `elementsFromPoint` at G-04 tip returns pin's own icons (no covering plane), pin click opens `G-04` + URL `#G-04`.
+- Synthetic `mouseenter` G-05 (1 preview) → click G-06 → 0 previews, 1 selected, current `G-06`.
+- Stack view: `level--2` pointer-events `auto`, click enters L2 (`?floor=L1`).
+- `node --check` clean both JS files; 0 console errors throughout.
+
+**Open threads / TODO (owner):**
+- Owner verified on Android 2026-12-05: pin taps stay alive after rotate/zoom, no stuck hover across multi-taps. Both closed.
+- M7 L1–L9 SVGs; M10 Sheet sync, search/a11y, CHANGELOG + README.
+- No commit or push; owner decides.
+
+## Checkpoint 5 — 2026-12-05 (M9 deep links — `?floor` + `#id`, hash wins — UNCOMMITTED)
+
+**What shipped (UNCOMMITTED on `beta` @ `c9734d3`; `?v=8`):**
+- `map/js/main.js` — `FLOOR_TO_LEVEL`/`LEVEL_TO_FLOOR`, `normSasmecFloor/Id`, `floorOfSasmecId`, `updateSasmecURL` (`replaceState` only, preserves `debug`/`debugpage`, drops `lvl` alias on write), `parseSasmecDeepLink`, `flashSasmecListRow`, `handleSasmecDeepLink` (runs at end of `init`). URL sync hooked into `showLevel` / `navigate` / `openContent` / `closeContentArea` / `showAllLevels`. Null-guards in `showSpace` / `hideSpace` / `openContent` / highlight lookups so L-floor hashes can't throw (`classie.add(null)` was the old crash).
+- `map/js/debug.js` — `APP_VERSION v8`, snapshot gains `deepLink` (`window.__sasmecDeepLink`).
+- `map/index.html` — `main.js?v=8`, `debug.js?v=8`.
+- Canonical: `?floor=G` (upper, `G/L1..L9`); `?lvl=1..10` read-only alias; `#G-04` location id; hash floor always wins over `?floor` (mirrors kgb `#hash` > `?type`).
+
+**Verified (in-app browser, `127.0.0.1:8123`):**
+- `?floor=G#G-04` → level 1 + `G-04` sheet + pin active, URL kept.
+- `?floor=L2` → level 3, no content, no crash.
+- `?floor=L1#G-04` → hash wins, normalized to `?floor=G#G-04`.
+- `#L2-07` → level 3 + list row flash, `current` null, URL `?floor=L2#L2-07`, 0 console errors.
+- `?floor=X` → all-levels view, URL untouched, no crash.
+- `?lvl=3&debugpage` → level 3, URL canonicalized to `?debugpage&floor=L2`, overlay renders, `deepLink.status floor-lvl` in snapshot.
+- `node --check` clean on `main.js` + `debug.js`; all assets 200.
+
+**Bugs + lessons:**
+15. `showSpace` assumed `contentItem` + pin exist — L floors have neither yet. Guard both before `classie.add` or any L deep-link throws. Same for `hideSpace` and the two `activeSpaceArea` lookups (`mallLevels[selectedLevel-1]` undefined on cold load).
+16. `closeContentArea` inside `showAllLevels` re-sets `?floor` — clear after it, not before. Order matters with nested URL writers.
+
+**Open threads / TODO (owner):**
+- M7 L1–L9 still waiting on SVGs; L deep-links currently floor + list flash only.
+- M10 Sheet sync, search/a11y, CHANGELOG + README housekeeping — untouched.
+- No commit or push; owner decides.
 
 ## Checkpoint 4 — 2026-12-05 (mobile polish + blue flash fix + drag-then-tap + full debug — UNCOMMITTED)
 

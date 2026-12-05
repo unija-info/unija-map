@@ -1,6 +1,6 @@
 # Plan: SASMEC @IIUM indoor map → `exp/sasmec` (beta)
 
-Status: baseline port done, real data in, **Level G fully usable + mobile polish + debug** (uncommitted, `?v=7`). Next: shareable deep links, then L1–L9 floors. Restructured into `ref/` and `map/`.
+Status: baseline port done, real data in, **Level G fully usable + mobile polish + debug + M9 deep links + dead-pin & stuck-preview fixes + minimizable sheet + desktop sidebar toggle + list overlap fix + unified info bar + pan + surroundings art + free spin + zoom-split fix + dept 3D + extrusion test switch** (uncommitted, `?v=65`). Next: L1–L9 floors. Restructured into `ref/` and `map/`.
 
 ## Milestones
 
@@ -14,8 +14,21 @@ Status: baseline port done, real data in, **Level G fully usable + mobile polish
 | M6 | Yellow solid + glow highlight, hover preview, from list/pin/content | DONE, owner-approved |
 | M7 | L1–L9 floor SVGs: inline, generalise pin/highlight code, fill `pin` | NEXT, waiting on `L1.svg`…`L9.svg` |
 | M8 | Real Android Chrome check (touch orbit, pinch) | DONE — video verified, blue flash + drag-then-tap fixed, `?debug` shipped |
-| M8b | Debug overlay `?debug` chip + `?debugpage` full (ported from kgb/map) | DONE, `?v=7`, you will tweak |
-| M9 | Shareable deep links — every level `G/L1..L9` + every location `G-01..L9` opens directly | TODO (next) — spec after your tweak |
+| M8b | Debug overlay `?debug` chip + `?debugpage` full (ported from kgb/map) | DONE, `?v=8` (deepLink in snapshot) |
+| M9 | Shareable deep links — every level `G/L1..L9` + every location `G-01..L9` opens directly | DONE (Checkpoint 5), `?floor=G` canonical, `?lvl` alias, hash wins |
+| M9b | Dead-pin taps after rotate/zoom + stuck hover-preview on touch | FIXED + owner-verified (Checkpoint 6), `?v=9` |
+| M9c | Minimizable info sheet (header strip, selection kept) | FIXED + owner-verified (Checkpoint 7), `?v=24` |
+| M9d | Desktop sidebar (moved LEFT; toggle, follow-ups on both sides) | FIXED + owner-verified on desktop (Checkpoint 8), `?v=44` |
+| M9e | Sidebar list name/ID overlap (flex row, badge is a real column) | FIXED + owner-verified on Android (Checkpoint 9), `?v=45` |
+| M9f | Unified info component (one bar expands in place; narrow flat rows; minibar retired) | FIXED + owner-verified mobile + desktop (Checkpoint 10), `?v=54` |
+| M9g | Pan everywhere (two-finger touch; middle-drag + Ctrl-drag desktop; clamped; rAF-throttled; transition-suspend fix) | FIXED + owner-verified mobile + desktop (Checkpoint 11), `?v=57` |
+| M9h | Surroundings art swap + LG footprint alignment (same scale, translated origin) | FIXED + owner-verified (Checkpoint 11), `?v=58` |
+| M9i | Free 360° spin (`rz` unclamped; tilt fence kept) | FIXED + owner-verified mobile + desktop (Checkpoint 12), `?v=59` |
+| M9j | Wheel-zoom layer split (transient `is-zooming` suspends floor transition) | FIXED + owner-verified on desktop (Checkpoint 13), `?v=60` |
+| M9k | Dept-only upward 3D (7→14 walls, raised cap clone, lifted pins, selection mirror) | FIXED + owner-verified on phone (Checkpoint 14), `?v=62` |
+| M9l | Denser smooth stack + flat toggle (sidebar checkbox, `?flat=1`, stored pref) | FIXED + owner-verified on phone (Checkpoint 14), `?v=63` |
+| M9m | 22 walls, self-computing spacing | Live-verified here, phone check pending (Checkpoint 15), `?v=64` |
+| M9n | `?extrusion=fake\|flat\|real` test switch (`real`→fake fallback + warn, debugpage block, URL>stored) | Live-verified here, phone check pending (Checkpoint 15), `?v=65` |
 | M10 | Google Sheet sync, search/mobile/a11y improvements, housekeeping | TODO |
 | M11 | Commit / push | Only on owner's go |
 

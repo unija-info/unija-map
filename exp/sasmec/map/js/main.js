@@ -71,6 +71,7 @@
 		contentEl = document.querySelector('.content'),
 		// content close ctrl
 		contentCloseCtrl = contentEl.querySelector('button.content__button'),
+		contentMinCtrl = contentEl.querySelector('button.content__minimize'),
 		// check if a content item is opened
 		isOpenContentArea,
 		// check if currently animating/navigating
@@ -87,8 +88,11 @@
 		spaceref,
 		// sort by ctrls
 		sortByNameCtrl = document.querySelector('#sort-by-name'),
+		toggle3dCtrl = document.querySelector('#toggle-3d'),
 		// listjs initiliazation (all mall´s spaces)
 		spacesList = new List('spaces-list', { valueNames: ['list__link', { data: ['level'] }, { data: ['category'] } ]} ),
+		FLOOR_TO_LEVEL = { 'G': 1, 'L1': 2, 'L2': 3, 'L3': 4, 'L4': 5, 'L5': 6, 'L6': 7, 'L7': 8, 'L8': 9, 'L9': 10 },
+		LEVEL_TO_FLOOR = { 1: 'G', 2: 'L1', 3: 'L2', 4: 'L3', 5: 'L4', 6: 'L5', 7: 'L6', 8: 'L7', 9: 'L8', 10: 'L9' },
 
 		// smaller screens:
 		// open search ctrl
@@ -98,10 +102,140 @@
 		// close search ctrl
 		closeSearchCtrl = spacesListEl.querySelector('button.close-search');
 
+	// --- M9 shareable deep links (?floor=G + #G-04; ?lvl=N alias; hash wins) ---
+	function normSasmecFloor(f) {
+		if (!f) return null;
+		var u = String(f).trim().toUpperCase();
+		if (FLOOR_TO_LEVEL.hasOwnProperty(u)) return u;
+		return null;
+	}
+	function normSasmecId(raw) {
+		if (!raw) return null;
+		var u = String(raw).trim().toUpperCase();
+		if (/^(G|L[1-9])-\d{2}$/.test(u)) return u;
+		return null;
+	}
+	function floorOfSasmecId(id) {
+		if (!id) return null;
+		var p = String(id).split('-')[0].toUpperCase();
+		if (FLOOR_TO_LEVEL.hasOwnProperty(p)) return p;
+		return null;
+	}
+	function updateSasmecURL(opts) {
+		try {
+			opts = opts || {};
+			var url = new URL(window.location.href);
+			if (opts.hasOwnProperty('floor')) {
+				if (opts.floor) { url.searchParams.set('floor', opts.floor); }
+				else { url.searchParams.delete('floor'); }
+				url.searchParams.delete('lvl');
+			}
+			if (opts.hasOwnProperty('id')) {
+				if (opts.id) { url.hash = opts.id; }
+				else { url.hash = ''; }
+			}
+			history.replaceState(null, '', url.toString().replace(/#$/, ''));
+		} catch (e) {}
+	}
+	function parseSasmecDeepLink() {
+		var out = { floorParam: null, lvlParam: null, hashId: null, resolvedLevel: null, resolvedId: null, status: 'none' };
+		try {
+			var params = new URLSearchParams(window.location.search);
+			out.floorParam = normSasmecFloor(params.get('floor'));
+			var lvlRaw = parseInt(params.get('lvl'), 10);
+			if (lvlRaw >= 1 && lvlRaw <= 10) out.lvlParam = lvlRaw;
+			var hashRaw = window.location.hash ? window.location.hash.slice(1) : '';
+			try { hashRaw = decodeURIComponent(hashRaw); } catch (e) {}
+			out.hashId = normSasmecId(hashRaw);
+		} catch (e) {}
+		if (out.hashId) {
+			var hf = floorOfSasmecId(out.hashId);
+			if (hf && FLOOR_TO_LEVEL[hf]) {
+				out.resolvedLevel = FLOOR_TO_LEVEL[hf];
+				out.resolvedId = out.hashId;
+				out.status = 'location';
+				return out;
+			}
+			out.status = 'invalid-hash';
+			return out;
+		}
+		if (out.floorParam) {
+			out.resolvedLevel = FLOOR_TO_LEVEL[out.floorParam];
+			out.status = 'floor';
+			return out;
+		}
+		if (out.lvlParam) {
+			out.resolvedLevel = out.lvlParam;
+			out.status = 'floor-lvl';
+			return out;
+		}
+		return out;
+	}
+	function flashSasmecListRow(id) {
+		try {
+			var li = spacesEl.querySelector('li[data-space="' + id + '"]');
+			if (!li) return false;
+			classie.add(li, 'list__item--active');
+			if (li.scrollIntoView) { try { li.scrollIntoView({ block: 'nearest' }); } catch (e) { try { li.scrollIntoView(); } catch (e2) {} } }
+			return true;
+		} catch (e) { return false; }
+	}
+	function handleSasmecDeepLink() {
+		var parsed = parseSasmecDeepLink();
+		try { window.__sasmecDeepLink = parsed; } catch (e) {}
+		if (!parsed.resolvedLevel) return parsed;
+		try {
+			showLevel(parsed.resolvedLevel);
+		} catch (e) { return parsed; }
+		if (parsed.resolvedId) {
+			var contentItem = null, pinEl = null;
+			try { contentItem = contentEl.querySelector('.content__item[data-space="' + parsed.resolvedId + '"]'); } catch (e) {}
+			try { pinEl = mallLevelsEl.querySelector('.pin[data-space="' + parsed.resolvedId + '"]'); } catch (e) {}
+			if (contentItem && pinEl) {
+				try { openContent(parsed.resolvedId); } catch (e) {}
+			} else {
+				flashSasmecListRow(parsed.resolvedId);
+				try { updateSasmecURL({ floor: LEVEL_TO_FLOOR[parsed.resolvedLevel] || null, id: parsed.resolvedId }); } catch (e) {}
+			}
+		}
+		return parsed;
+	}
 	function init() {
 		// init/bind events
 		initEvents();
 		initDragRotate();
+		initFlatToggle();
+		handleSasmecDeepLink();
+	}
+	function initFlatToggle() {
+		var mode = 'fake', explicit = false, requested = null;
+		try {
+			var q = new URLSearchParams(window.location.search);
+			var ex = (q.get('extrusion') || '').toLowerCase();
+			if (ex === 'fake' || ex === 'flat' || ex === 'real') { requested = ex; mode = ex; explicit = true; }
+			else if (q.get('flat') === '1') { requested = 'flat'; mode = 'flat'; explicit = true; }
+			else if (q.get('flat') === '0') { requested = 'fake'; mode = 'fake'; explicit = true; }
+			else if (window.localStorage.getItem('sasmec-flat') === '1') { requested = 'stored-flat'; mode = 'flat'; }
+		} catch (e) {}
+		if (mode === 'real') {
+			try { console.warn('[sasmec] ?extrusion=real not built yet — falling back to fake.'); } catch (e) {}
+			mode = 'fake';
+		}
+		try { window.__sasmecExtrusion = { requested: requested, effective: mode, explicit: explicit }; } catch (e) {}
+		setFlat(mode === 'flat', !explicit);
+		if (toggle3dCtrl) toggle3dCtrl.addEventListener('click', function() { setFlat(!toggle3dCtrl.checked, true); });
+	}
+	function setFlat(on, persist) {
+		try { document.body.classList.toggle('flat-depts', !!on); } catch (e) {}
+		var pinsWrap = document.querySelector('.level--1 .level__pins');
+		if (pinsWrap) {
+			var pz = on ? '' : 'translateZ(3.60vmin)';
+			pinsWrap.style.transform = pz;
+			pinsWrap.style.webkitTransform = pz;
+		}
+		if (toggle3dCtrl) toggle3dCtrl.checked = !on;
+		if (persist === false) return;
+		try { window.localStorage.setItem('sasmec-flat', on ? '1' : '0'); } catch (e) {}
 	}
 
 	// --- freestyle 3D orbit (rx/ry/rz) — flat SVG stack tumbles like a 3D object ---
@@ -111,12 +245,17 @@
 
 		var rx = 70, ry = 0, rz = -45;
 		var scale = 1;
+		var panX = 0, panY = 0, basePanX = 0, basePanY = 0, isPan = false;
 		var startX = 0, startY = 0, baseRX = rx, baseRY = ry, baseRZ = rz;
 		var isPointerDown = false, hasMoved = false, activeButton = 0;
 		var pendingRX = rx, pendingRY = ry, pendingRZ = rz, rafId = 0;
 		var pointers = new Map();
-		var pinchStartDist = 0, pinchStartScale = 1, pinchMidX = 0, pinchMidY = 0, basePinchRX = rx, basePinchRY = ry;
+		var pendingPanX = 0, pendingPanY = 0;
+		var pendingScale = 1;
+		var pinchStartDist = 0, pinchStartScale = 1, pinchMidX = 0, pinchMidY = 0;
 		var lastTapTime = 0;
+		// pan clamp in screen px — floor can shift but never get lost off-screen
+		function panLimit() { try { return Math.min(window.innerWidth, window.innerHeight) * 0.4; } catch (e) { return 400; } }
 
 		function clamp(v, min, max) { return v < min ? min : v > max ? max : v; }
 
@@ -128,13 +267,18 @@
 			document.documentElement.style.setProperty('--pin-scale', (tiltScale * scale).toFixed(3));
 		}
 
-		function applyScale(newScale) {
-			scale = clamp(newScale, 0.5, 2.0);
-			var baseTx = 'rotateX(var(--rx, 70deg)) rotateZ(var(--rz, -45deg)) rotateY(var(--ry, 0deg)) translateZ(-15vmin) scale3d(' + scale + ',' + scale + ',1)';
+		function rebuildTx() {
+			panX = pendingPanX; panY = pendingPanY;
+			var baseTx = 'rotateX(var(--rx, 70deg)) rotateZ(var(--rz, -45deg)) rotateY(var(--ry, 0deg)) translateZ(-15vmin) translate(' + panX + 'px,' + panY + 'px) scale3d(' + scale + ',' + scale + ',1)';
 			mallLevelsEl.style.transform = baseTx;
 			mallLevelsEl.style.webkitTransform = baseTx;
-			var surv = document.querySelector('.surroundings');
-			if (surv) { surv.style.transform = baseTx; surv.style.webkitTransform = baseTx; }
+			var rsv = document.querySelector('.surroundings');
+			if (rsv) { rsv.style.transform = baseTx; rsv.style.webkitTransform = baseTx; }
+		}
+		function applyScale(newScale) {
+			scale = clamp(newScale, 0.5, 2.0);
+			pendingScale = scale;
+			rebuildTx();
 			var tiltScale = 0.65 + 0.35 * Math.sin(rx * Math.PI / 180);
 			document.documentElement.style.setProperty('--pin-scale', (tiltScale * scale).toFixed(3));
 		}
@@ -147,6 +291,7 @@
 				ry = pendingRY;
 				rz = pendingRZ;
 				apply();
+				applyScale(pendingScale);
 			});
 		}
 
@@ -154,7 +299,7 @@
 		function getMid(a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
 
 		mainEl.addEventListener('pointerdown', function(ev) {
-			if (ev.pointerType === 'mouse' && ev.button !== 0 && ev.button !== 2) return;
+			if (ev.pointerType === 'mouse' && ev.button !== 0 && ev.button !== 1 && ev.button !== 2) return;
 			if (ev.target.closest && ev.target.closest('.mallnav, .spaces-list, .search, .content, .content__button')) return;
 			if (ev.target.closest && ev.target.closest('.pin')) return;
 			// touch double-tap to reset (only tap-tap, not drag-then-tap)
@@ -162,7 +307,7 @@
 				var now = Date.now();
 				if (now - lastTapTime < 300) {
 					pendingRX = 70; pendingRY = 0; pendingRZ = -45;
-					rx = 70; ry = 0; rz = -45; apply();
+					rx = 70; ry = 0; rz = -45; panX = 0; panY = 0; pendingPanX = 0; pendingPanY = 0; apply();
 					applyScale(1);
 					lastTapTime = 0;
 					return;
@@ -175,7 +320,7 @@
 				activeButton = ev.button;
 				startX = ev.clientX;
 				startY = ev.clientY;
-				baseRX = rx; baseRY = ry; baseRZ = rz;
+				baseRX = rx; baseRY = ry; baseRZ = rz; basePanX = panX; basePanY = panY; isPan = (ev.button === 1) || ev.ctrlKey || ev.metaKey;
 				pendingRX = rx; pendingRY = ry; pendingRZ = rz;
 			} else if (pointers.size === 2) {
 				hasMoved = true;
@@ -185,10 +330,10 @@
 				pinchStartScale = scale;
 				var mid = getMid(pts[0], pts[1]);
 				pinchMidX = mid.x; pinchMidY = mid.y;
-				basePinchRX = rx; basePinchRY = ry;
-				pendingRX = rx; pendingRY = ry;
+				basePanX = panX; basePanY = panY;
+				pendingRX = rx; pendingRY = ry; pendingRZ = rz;
 			}
-			if (activeButton === 2) ev.preventDefault();
+			if (activeButton === 2 || activeButton === 1) ev.preventDefault();
 		});
 
 		mainEl.addEventListener('contextmenu', function(ev) {
@@ -202,14 +347,13 @@
 				var pts = Array.from(pointers.values());
 				var dist = getDistance(pts[0], pts[1]) || 1;
 				var mid = getMid(pts[0], pts[1]);
-				// pinch zoom
-				applyScale(pinchStartScale * (dist / pinchStartDist));
-				// two-finger drag: horizontal -> yaw, vertical -> pitch
+				// pinch zoom + two-finger drag pan (midpoint delta)
 				var mdx = mid.x - pinchMidX;
 				var mdy = mid.y - pinchMidY;
-				pendingRY = clamp(basePinchRY - mdx * 0.32, -60, 60);
-				pendingRX = clamp(basePinchRX - mdy * 0.28, 10, 85);
-				pendingRZ = rz;
+				var lim = panLimit();
+				pendingPanX = clamp(basePanX + mdx, -lim, lim);
+				pendingPanY = clamp(basePanY + mdy, -lim, lim);
+				pendingScale = pinchStartScale * (dist / pinchStartDist);
 				scheduleApply();
 				ev.preventDefault();
 				return;
@@ -222,11 +366,18 @@
 				mainEl.classList.add('is-dragging');
 			}
 			if (!hasMoved) return;
-			if (activeButton === 2 || ev.shiftKey) {
+			if (isPan) {
+				var lim1 = panLimit();
+				pendingPanX = clamp(basePanX + dx, -lim1, lim1);
+				pendingPanY = clamp(basePanY + dy, -lim1, lim1);
+				scheduleApply();
+			} else if (activeButton === 2 || ev.shiftKey) {
 				pendingRY = clamp(baseRY - dx * 0.32, -60, 60);
 				pendingRX = clamp(baseRX - dy * 0.28, 10, 85);
 			} else {
-				pendingRZ = clamp(baseRZ - dx * 0.30, -85, 25);
+				// M9i: free spin — rz unclamped so the floor can turn full 360.
+				// Tilt stays fenced (rx 10..85) so the plate never goes flat/edge-on.
+				pendingRZ = baseRZ - dx * 0.30;
 				pendingRX = clamp(baseRX - dy * 0.30, 10, 85);
 			}
 			scheduleApply();
@@ -241,7 +392,7 @@
 				// continue single-finger orbit from remaining pointer
 				var remaining = Array.from(pointers.values())[0];
 				startX = remaining.x; startY = remaining.y;
-				baseRX = pendingRX; baseRY = pendingRY; baseRZ = pendingRZ;
+				baseRX = pendingRX; baseRY = pendingRY; baseRZ = pendingRZ; basePanX = panX; basePanY = panY; isPan = ev.ctrlKey || ev.metaKey || activeButton === 1;
 				rx = pendingRX; ry = pendingRY; rz = pendingRZ; apply();
 				isPointerDown = true;
 				hasMoved = false;
@@ -276,7 +427,7 @@
 		mainEl.addEventListener('dblclick', function(ev) {
 			if (ev.target.closest && ev.target.closest('.pin, .level')) return;
 			pendingRX = 70; pendingRY = 0; pendingRZ = -45;
-			rx = 70; ry = 0; rz = -45; apply();
+			rx = 70; ry = 0; rz = -45; panX = 0; panY = 0; pendingPanX = 0; pendingPanY = 0; apply();
 			applyScale(1);
 		});
 
@@ -285,11 +436,15 @@
 			if (ev.target.closest && ev.target.closest('.spaces-list, .content')) return;
 			ev.preventDefault();
 			var delta = ev.deltaY > 0 ? -0.06 : 0.06;
+			classie.add(mainEl, 'is-zooming');
+			try { if (mainEl._zoomT) { clearTimeout(mainEl._zoomT); } } catch (e) {}
+			mainEl._zoomT = setTimeout(function() { classie.remove(mainEl, 'is-zooming'); mainEl._zoomT = null; }, 160);
 			applyScale(scale + delta);
 		}, { passive: false });
 
 		apply();
 		initSvgLayerPins();
+		initDeptExtrude();
 	}
 
 	function initSvgLayerPins() {
@@ -368,6 +523,65 @@
 		setTimeout(placePins, 400);
 		setTimeout(placePins, 1200);
 	}
+	function initDeptExtrude() {
+		var lgLevel = document.querySelector('.level--1');
+		if (!lgLevel || lgLevel.querySelector('.dept-extrude')) return;
+		var svg = lgLevel.querySelector('svg');
+		var deptRoot = svg && svg.querySelector('#deparment_space');
+		if (!svg || !deptRoot) return;
+		var fills = deptRoot.querySelectorAll('path.cls-7, rect.cls-7, polygon.cls-7');
+		if (!fills.length) return;
+		var NS = 'http://www.w3.org/2000/svg';
+		var vb = svg.getAttribute('viewBox') || '0 0 963.64 1169.09';
+		var walls = 22, capH = 3.6, step = capH / (walls + 1);
+		var pinsWrap = lgLevel.querySelector('.level__pins');
+		var i, j, k;
+		for (i = walls; i >= 1; i--) {
+			var c = document.createElementNS(NS, 'svg');
+			c.setAttribute('viewBox', vb);
+			c.setAttribute('class', 'dept-extrude');
+			c.setAttribute('aria-hidden', 'true');
+			for (j = 0; j < fills.length; j++) {
+				var tag = (fills[j].tagName || 'path').toLowerCase();
+				var s = document.createElementNS(NS, tag);
+				var at = fills[j].attributes;
+				for (k = 0; k < at.length; k++) {
+					if (at[k].name === 'class' || at[k].name === 'style') continue;
+					s.setAttribute(at[k].name, at[k].value);
+				}
+				s.setAttribute('class', 'dept-side');
+				c.appendChild(s);
+			}
+			var tz = 'translateZ(' + (i * step).toFixed(2) + 'vmin)';
+			c.style.transform = tz;
+			c.style.webkitTransform = tz;
+			if (pinsWrap) lgLevel.insertBefore(c, pinsWrap);
+			else lgLevel.appendChild(c);
+		}
+		var cap = document.createElementNS(NS, 'svg');
+		cap.setAttribute('viewBox', vb);
+		cap.setAttribute('class', 'dept-extrude dept-cap');
+		cap.setAttribute('aria-hidden', 'true');
+		var kids = deptRoot.children;
+		for (i = 0; i < kids.length; i++) {
+			var g = kids[i].cloneNode(true);
+			g.removeAttribute('id');
+			var gid = kids[i].getAttribute('id') || '';
+			var m = gid.match(/^_(\d+)\./);
+			if (m) g.setAttribute('data-n', m[1]);
+			cap.appendChild(g);
+		}
+		var cz = 'translateZ(' + capH.toFixed(2) + 'vmin)';
+		cap.style.transform = cz;
+		cap.style.webkitTransform = cz;
+		if (pinsWrap) lgLevel.insertBefore(cap, pinsWrap);
+		else lgLevel.appendChild(cap);
+		if (pinsWrap) {
+			var pz = 'translateZ(' + capH.toFixed(2) + 'vmin)';
+			pinsWrap.style.transform = pz;
+			pinsWrap.style.webkitTransform = pz;
+		}
+	}
 
 	function highlightDept(gid) {
 		clearHighlight();
@@ -379,9 +593,13 @@
 		if (!svg) return;
 		var sel = svg.querySelector('g[id^="_' + n + '."]');
 		if (sel) sel.classList.add('dept--selected');
+		var capSel = lgLevel.querySelector('.dept-cap [data-n="' + n + '"]');
+		if (capSel) capSel.classList.add('dept--selected');
 	}
 	function clearHighlight() {
 		document.querySelectorAll('.dept--selected').forEach(function(el){ el.classList.remove('dept--selected'); });
+		// M9b: touch taps fire mouseenter without mouseleave — never leave a stale hover preview
+		document.querySelectorAll('.dept--preview').forEach(function(el){ el.classList.remove('dept--preview'); });
 	}
 	function previewDept(gid, on) {
 		if (!gid || gid.indexOf('G-') !== 0) return;
@@ -392,6 +610,11 @@
 		if (!sel) return;
 		if (on) sel.classList.add('dept--preview');
 		else sel.classList.remove('dept--preview');
+		var capSel = document.querySelector('.level--1 .dept-cap [data-n="' + n + '"]');
+		if (capSel) {
+			if (on) capSel.classList.add('dept--preview');
+			else capSel.classList.remove('dept--preview');
+		}
 	}
 
 	/**
@@ -456,6 +679,25 @@
 			closeContentArea();
 		});
 
+		// M9c: minimize / expand via chevron button
+		contentMinCtrl.addEventListener('click', function(ev) {
+			ev.preventDefault();
+			toggleMinimize();
+		});
+		// M9f: minibar retired — shared ▼/× above + title-tap below cover all paths
+
+		// M9c: tapping the title strip toggles minimize (details text stays selectable)
+		contentEl.addEventListener('click', function(ev) {
+			if( !isOpenContentArea ) return;
+			if( ev.target.closest && ev.target.closest('button') ) return;
+			var title = contentEl.querySelector('.content__item--current .content__item-title');
+			if( !title ) return;
+			try {
+				var r = title.getBoundingClientRect();
+				if( ev.clientY >= r.top - 12 && ev.clientY <= r.bottom + 12 ) toggleMinimize();
+			} catch (e) {}
+		});
+
 		// clicking on a listed space: open level - shows space
 		spaces.forEach(function(space) {
 			var spaceItem = space.parentNode,
@@ -484,6 +726,17 @@
 		closeSearchCtrl.addEventListener('click', function() {
 			closeSearch();
 		});
+
+		// M9d: desktop sidebar collapse (hidden on small screens via CSS)
+		try {
+			var sbT = document.getElementById('sidebar-toggle');
+			if( sbT ) sbT.addEventListener('click', function(ev) {
+				ev.preventDefault();
+				var hidden = document.body.classList.toggle('sidebar-hidden');
+				sbT.setAttribute('aria-label', hidden ? 'Show location list' : 'Hide location list');
+				sbT.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+			});
+		} catch (e) {}
 	}
 
 	/**
@@ -523,6 +776,8 @@
 
 		// filter the spaces for this level
 		showLevelSpaces();
+
+		try { updateSasmecURL({ floor: LEVEL_TO_FLOOR[level] || null, id: null }); } catch (e) {}
 	}
 
 	/**
@@ -554,6 +809,8 @@
 		if( isOpenContentArea ) {
 			closeContentArea();
 		}
+
+		try { updateSasmecURL({ floor: null, id: null }); } catch (e) {}
 	}
 
 	/**
@@ -665,6 +922,8 @@
 		// filter the spaces for this level
 		showLevelSpaces();
 
+		try { updateSasmecURL({ floor: LEVEL_TO_FLOOR[selectedLevel] || null, id: null }); } catch (e) {}
+
 		// hide the previous level´s pins
 		removePins(currentLevel);
 	}
@@ -692,6 +951,10 @@
 	 * Opens/Reveals a content item.
 	 */
 	function openContent(spacerefval) {
+		// M9f: a tap mid-close reopens from a clean state
+		if( contentEl.classList.contains('content--closing') ) { finishClose(); }
+		// M9c: new selection always expands the sheet
+		if( contentEl.classList.contains('content--min') ) { toggleMinimize(false); }
 		// if one already shown:
 		if( isOpenContentArea ) {
 			hideSpace();
@@ -714,17 +977,119 @@
 			classie.add(listItem, 'list__item--active');
 		}
 
+		// M9b: drop stuck pin hover titles (touch mouseenter without mouseleave)
+		contentEl.querySelectorAll('.content__item--hover').forEach(function(el){ classie.remove(el, 'content__item--hover'); });
+
 		// remove class selected (if any) from current space
-		var activeSpaceArea = mallLevels[selectedLevel - 1].querySelector('svg > .map__space--selected');
+		var selLvlEl = mallLevels[selectedLevel - 1];
+		var activeSpaceArea = selLvlEl ? selLvlEl.querySelector('svg > .map__space--selected') : null;
 		if( activeSpaceArea ) {
 			classie.remove(activeSpaceArea, 'map__space--selected');
 		}
 		// svg area gets selected
 		highlightDept(spaceref);
-		var legacySel = mallLevels[selectedLevel - 1].querySelector('svg > .map__space[data-space="' + spaceref + '"]');
-		if( legacySel ) {
-			classie.add(legacySel, 'map__space--selected');
+		var lvlEl = mallLevels[selectedLevel - 1];
+		if( lvlEl ) {
+			var legacySel = lvlEl.querySelector('svg > .map__space[data-space="' + spaceref + '"]');
+			if( legacySel ) {
+				classie.add(legacySel, 'map__space--selected');
+			}
 		}
+
+		try {
+			var cf = floorOfSasmecId(spaceref) || LEVEL_TO_FLOOR[selectedLevel] || null;
+			updateSasmecURL({ floor: cf, id: spaceref });
+		} catch (e) {}
+	}
+
+	/**
+	 * M9f: clear measured-details inline styles (steady state lives in CSS).
+	 */
+	function resetDetailsInline() {
+		try {
+			var els = contentEl.querySelectorAll('.content__item--current .content__item-details, .content__item--current .content__meta, .content__item--current .content__desc');
+			for( var i = 0; i < els.length; i++ ) { els[i].style.maxHeight = ''; els[i].style.overflow = ''; els[i].style.opacity = ''; els[i].style.transition = ''; }
+		} catch (e) {}
+	}
+
+	/**
+	 * M9f-flat: what collapses depends on the model — desktop animates the nested
+	 * details box; narrow (details is display:contents) animates meta + desc rows.
+	 */
+	function minParts() {
+		var parts = [];
+		try {
+			var det = contentEl.querySelector('.content__item--current .content__item-details');
+			if( det && window.getComputedStyle(det).display !== 'contents' && det.scrollHeight > 0 ) {
+				parts.push(det);
+			} else {
+				var m = contentEl.querySelector('.content__item--current .content__meta');
+				var d = contentEl.querySelector('.content__item--current .content__desc');
+				if( m ) parts.push(m);
+				if( d ) parts.push(d);
+			}
+		} catch (e) {}
+		return parts;
+	}
+
+	/**
+	 * M9f: collapse / expand the unified bar in place. Selection, pin, highlight
+	 * and URL untouched. Details height is measured (no magic numbers); rapid
+	 * toggles collapse/expand from wherever the strip currently is.
+	 */
+	function toggleMinimize(force) {
+		if( !isOpenContentArea ) {
+			return false;
+		}
+		if( contentEl.classList.contains('content--closing') ) {
+			return false;
+		}
+		var wantMin = (typeof force === 'boolean') ? force : !contentEl.classList.contains('content--min');
+		try { if( contentEl._detT ) { clearTimeout(contentEl._detT); contentEl._detT = null; } } catch (e) {}
+		var reduceM = false;
+		try { reduceM = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e2) {}
+		var parts = minParts();
+		if( wantMin ) {
+			classie.add(contentEl, 'content--min');
+			classie.remove(mall, 'mall--content-open');
+		} else {
+			classie.remove(contentEl, 'content--min');
+			classie.add(mall, 'mall--content-open');
+		}
+		try {
+			for( var pi = 0; pi < parts.length; pi++ ) {
+				(function(det){
+					if( reduceM ) {
+						det.style.transition = 'none';
+						det.style.maxHeight = wantMin ? '0px' : '';
+						det.style.overflow = wantMin ? 'hidden' : '';
+						det.style.opacity = wantMin ? '0' : '';
+					} else {
+						det.style.transition = '';
+						det.style.overflow = 'hidden';
+						det.style.maxHeight = det.scrollHeight + 'px';
+						void det.offsetHeight;
+						det.style.maxHeight = wantMin ? '0px' : det.scrollHeight + 'px';
+						det.style.opacity = wantMin ? '0' : '1';
+					}
+				})(parts[pi]);
+			}
+			if( !wantMin && !reduceM && parts.length ) {
+				contentEl._detT = setTimeout(function() {
+					try {
+						for( var pj = 0; pj < parts.length; pj++ ) { parts[pj].style.maxHeight = ''; parts[pj].style.overflow = ''; parts[pj].style.opacity = ''; }
+					} catch (e3) {}
+					contentEl._detT = null;
+				}, 380);
+			}
+		} catch (e) {}
+		try {
+			var use = contentMinCtrl.querySelector('use');
+			var href = wantMin ? '#icon-angle-up' : '#icon-angle-down';
+			if( use ) { use.setAttribute('xlink:href', href); use.setAttribute('href', href); }
+			contentMinCtrl.setAttribute('aria-label', wantMin ? 'Expand details' : 'Minimize details');
+		} catch (e) {}
+		return wantMin;
 	}
 
 	/**
@@ -732,10 +1097,18 @@
 	 */
 	function openContentArea() {
 		isOpenContentArea = true;
+		// M9f: cancel a pending close fade so a tap mid-close reopens cleanly
+		try { if( contentEl._closeT ) { clearTimeout(contentEl._closeT); contentEl._closeT = null; } } catch (e) {}
+		classie.remove(contentEl, 'content--closing');
+		classie.remove(contentEl, 'content--min');
+		resetDetailsInline();
+		// dock the unified bar (entrance animation runs on class add)
+		classie.add(contentEl, 'content--open');
 		// shows space
 		showSpace(true);
 		// show close ctrl
 		classie.remove(contentCloseCtrl, 'content__button--hidden');
+		classie.remove(contentMinCtrl, 'content__button--hidden');
 		// resize mall area
 		classie.add(mall, 'mall--content-open');
 		// disable mall nav ctrls
@@ -747,28 +1120,40 @@
 	 * Shows a space.
 	 */
 	function showSpace(sliding) {
-		// the content item
-		var contentItem = contentEl.querySelector('.content__item[data-space="' + spaceref + '"]');
-		// show content
-		classie.add(contentItem, 'content__item--current');
-		if( sliding ) {
-			onEndTransition(contentItem, function() {
-				classie.add(contentEl, 'content--open');
-			});
+		// the content item (M9: L floors have no panel yet — guard nulls)
+		var contentItem = null, pinEl = null;
+		try { contentItem = contentEl.querySelector('.content__item[data-space="' + spaceref + '"]'); } catch (e) {}
+		try { pinEl = mallLevelsEl.querySelector('.pin[data-space="' + spaceref + '"]'); } catch (e) {}
+		if( contentItem ) {
+			// show content (M9f: bar visibility is owned by openContentArea)
+			classie.add(contentItem, 'content__item--current');
 		}
 		// map pin gets selected
-		classie.add(mallLevelsEl.querySelector('.pin[data-space="' + spaceref + '"]'), 'pin--active');
+		if( pinEl ) {
+			classie.add(pinEl, 'pin--active');
+		}
 	}
 
 	/**
 	 * Closes the content area.
 	 */
-	function closeContentArea() {
+	function finishClose() {
+		try { if( contentEl._closeT ) { clearTimeout(contentEl._closeT); contentEl._closeT = null; } } catch (e) {}
 		classie.remove(contentEl, 'content--open');
+		classie.remove(contentEl, 'content--closing');
+		resetDetailsInline();
 		// close current space
 		hideSpace();
 		// hide close ctrl
 		classie.add(contentCloseCtrl, 'content__button--hidden');
+		classie.add(contentMinCtrl, 'content__button--hidden');
+		// M9f: reset toggle state
+		classie.remove(contentEl, 'content--min');
+		try {
+			var use0 = contentMinCtrl.querySelector('use');
+			if( use0 ) { use0.setAttribute('xlink:href', '#icon-angle-down'); use0.setAttribute('href', '#icon-angle-down'); }
+			contentMinCtrl.setAttribute('aria-label', 'Minimize details');
+		} catch (e) {}
 		// resize mall area
 		classie.remove(mall, 'mall--content-open');
 		// enable mall nav ctrls
@@ -779,22 +1164,45 @@
 	}
 
 	/**
+	 * Closes the content area (fade, then cleanup via finishClose).
+	 */
+	function closeContentArea() {
+		try { updateSasmecURL({ floor: LEVEL_TO_FLOOR[selectedLevel] || null, id: null }); } catch (e) {}
+		if( !isOpenContentArea ) {
+			return;
+		}
+		if( contentEl.classList.contains('content--closing') ) {
+			return;
+		}
+		classie.add(contentEl, 'content--closing');
+		try { if( contentEl._closeT ) { clearTimeout(contentEl._closeT); } } catch (e) {}
+		contentEl._closeT = setTimeout(finishClose, 240);
+	}
+
+	/**
 	 * Hides a space.
 	 */
 	function hideSpace() {
-		// the content item
-		var contentItem = contentEl.querySelector('.content__item[data-space="' + spaceref + '"]');
+		// the content item (M9: guard nulls for L floors)
+		var contentItem = null, pinEl = null;
+		try { contentItem = contentEl.querySelector('.content__item[data-space="' + spaceref + '"]'); } catch (e) {}
+		try { pinEl = mallLevelsEl.querySelector('.pin[data-space="' + spaceref + '"]'); } catch (e) {}
 		// hide content
-		classie.remove(contentItem, 'content__item--current');
+		if( contentItem ) {
+			classie.remove(contentItem, 'content__item--current');
+		}
 		// map pin gets unselected
-		classie.remove(mallLevelsEl.querySelector('.pin[data-space="' + spaceref + '"]'), 'pin--active');
+		if( pinEl ) {
+			classie.remove(pinEl, 'pin--active');
+		}
 		// remove class active (if any) from current list item
 		var activeItem = spacesEl.querySelector('li.list__item--active');
 		if( activeItem ) {
 			classie.remove(activeItem, 'list__item--active');
 		}
 		// remove class selected (if any) from current space
-		var activeSpaceArea = mallLevels[selectedLevel - 1].querySelector('svg > .map__space--selected');
+		var selLvlEl = mallLevels[selectedLevel - 1];
+		var activeSpaceArea = selLvlEl ? selLvlEl.querySelector('svg > .map__space--selected') : null;
 		if( activeSpaceArea ) {
 			classie.remove(activeSpaceArea, 'map__space--selected');
 		}

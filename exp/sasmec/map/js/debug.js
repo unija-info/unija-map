@@ -3,7 +3,7 @@
   var DEBUG = (function () { try { return new URLSearchParams(window.location.search).has('debug'); } catch (e) { return false; } })();
   var DEBUG_PAGE = (function () { try { return new URLSearchParams(window.location.search).has('debugpage'); } catch (e) { return false; } })();
   if (!DEBUG && !DEBUG_PAGE) return;
-  var APP_VERSION = 'v7';
+  var APP_VERSION = 'v65';
   var chip = null, page = null, pageTimer = null, paused = false;
 
   function getVar(name) {
@@ -70,6 +70,38 @@
       };
     } catch (e) {}
     snap.url = location.href;
+    try { snap.deepLink = window.__sasmecDeepLink || null; } catch (e) { snap.deepLink = null; }
+    try { snap.extrusion = window.__sasmecExtrusion || null; } catch (e) { snap.extrusion = null; }
+    // M9c diagnostics: prove which CSS the phone really runs + why the min strip clips
+    try {
+      var cssHref = '—';
+      try {
+        for (var i = 0; i < document.styleSheets.length; i++) {
+          var href = document.styleSheets[i].href || '';
+          if (href.indexOf('style.css') >= 0) { cssHref = href.slice(-24); break; }
+        }
+      } catch (e) {}
+      var mqSmall = false;
+      try { mqSmall = window.matchMedia('screen and (max-width: 65.625em)').matches; } catch (e) {}
+      var minTitle = null;
+      try {
+        var t = q('.content__item--current .content__item-title');
+        if (t) {
+          var cs = getComputedStyle(t);
+          minTitle = {
+            whiteSpace: cs.whiteSpace, display: cs.display, textAlign: cs.textAlign,
+            h: Math.round(t.getBoundingClientRect().height),
+            clipX: t.scrollWidth > t.clientWidth + 1, clipY: t.scrollHeight > t.clientHeight + 1
+          };
+        }
+      } catch (e) { minTitle = '(error)'; }
+      var minStrip = null;
+      try {
+        var ct = q('.content');
+        if (ct) { var ccs = getComputedStyle(ct); minStrip = { h: ccs.height, minH: ccs.minHeight, open: ct.classList.contains('content--open'), min: ct.classList.contains('content--min') }; }
+      } catch (e) { minStrip = '(error)'; }
+      snap.minSheet = { css: cssHref, narrowMQ: mqSmall, vw: window.innerWidth, title: minTitle, strip: minStrip };
+    } catch (e) { snap.minSheet = '(error)'; }
     snap.time = new Date().toISOString().slice(11,19);
     return snap;
   }
@@ -103,7 +135,7 @@
     if (DEBUG_PAGE) {
       page = document.createElement('div');
       page.id = 'debug-page';
-      page.innerHTML = '<div class="debug-page-head"><strong>Debug (?debugpage) — SASMEC</strong><span class="debug-page-actions"><button id="debug-copy">Copy JSON</button><button id="debug-pause">⏸ Pause</button><button id="debug-hide">« Hide</button><button id="debug-close">× Close</button></span></div><pre id="debug-page-body">{loading…}</pre><div class="debug-flags"><div class="debug-flags-title">Flags — tap to open:</div><div class="debug-flag"><code>?debug=1</code> <span>chip only</span> <a href="?debug=1" target="_blank">open</a></div><div class="debug-flag"><code>?debugpage</code> <span>full overlay</span> <a href="?debugpage" target="_blank">open</a></div><div class="debug-flag"><code>?debug=1&debugpage</code> <span>both</span> <a href="?debug=1&debugpage" target="_blank">open</a></div></div>';
+      page.innerHTML = '<div class="debug-page-head"><strong>Debug (?debugpage) — SASMEC</strong><span class="debug-page-actions"><button id="debug-copy">Copy JSON</button><button id="debug-pause">⏸ Pause</button><button id="debug-hide">« Hide</button><button id="debug-close">× Close</button></span></div><pre id="debug-page-body">{loading…}</pre><div class="debug-flags"><div class="debug-flags-title">Flags — tap to open:</div><div class="debug-flag"><code>?debug=1</code> <span>chip only</span> <a href="?debug=1" target="_blank">open</a></div><div class="debug-flag"><code>?debugpage</code> <span>full overlay</span> <a href="?debugpage" target="_blank">open</a></div><div class="debug-flag"><code>?debug=1&debugpage</code> <span>both</span> <a href="?debug=1&debugpage" target="_blank">open</a></div><div class="debug-flag"><code>?extrusion=fake</code> <span>stacked walls</span> <a href="?extrusion=fake" target="_blank">open</a></div><div class="debug-flag"><code>?extrusion=flat</code> <span>flat plate</span> <a href="?extrusion=flat" target="_blank">open</a></div></div>';
       document.body.appendChild(page);
       var expandBtn = document.createElement('button');
       expandBtn.id = 'debug-expand-btn';
