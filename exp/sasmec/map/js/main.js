@@ -835,12 +835,12 @@
 				pendingPanY = clamp(basePanY + dy, -lim1, lim1);
 				scheduleApply();
 			} else if (activeButton === 2 || ev.shiftKey) {
-				pendingRY = clamp(baseRY - dx * 0.32, -60, 60);
+				pendingRY = clamp(baseRY + dx * 0.32, -60, 60);
 				pendingRX = clamp(baseRX - dy * 0.28, 10, 85);
 			} else {
 				// M9i: free spin — rz unclamped so the floor can turn full 360.
 				// Tilt stays fenced (rx 10..85) so the plate never goes flat/edge-on.
-				pendingRZ = baseRZ - dx * 0.30;
+				pendingRZ = baseRZ + dx * 0.30;
 				pendingRX = clamp(baseRX - dy * 0.30, 10, 85);
 			}
 			scheduleApply();
