@@ -2,8 +2,9 @@
 (function () {
   var DEBUG = (function () { try { return new URLSearchParams(window.location.search).has('debug'); } catch (e) { return false; } })();
   var DEBUG_PAGE = (function () { try { return new URLSearchParams(window.location.search).has('debugpage'); } catch (e) { return false; } })();
-  if (!DEBUG && !DEBUG_PAGE) return;
-  var APP_VERSION = 'v102';
+  var DEBUG_PIVOT = (function () { try { return new URLSearchParams(window.location.search).get('debug') === 'pivot'; } catch (e) { return false; } })();
+  if (!DEBUG && !DEBUG_PAGE && !DEBUG_PIVOT) return;
+  var APP_VERSION = 'v103';
   var chip = null, page = null, pageTimer = null, paused = false;
 
   function getVar(name) {
@@ -124,6 +125,24 @@
   }
 
   function init() {
+    if (DEBUG_PIVOT) {
+      var pivot = document.createElement('div');
+      pivot.id = 'debug-pivot';
+      pivot.style.cssText = 'position:fixed;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;pointer-events:none;z-index:3001;';
+      pivot.innerHTML = '<div style="position:absolute;left:50%;top:0;bottom:0;width:2px;background:rgba(255,0,0,0.9);transform:translateX(-50%)"></div><div style="position:absolute;top:50%;left:0;right:0;height:2px;background:rgba(255,0,0,0.9);transform:translateY(-50%)"></div><div style="position:absolute;left:50%;top:50%;width:8px;height:8px;background:#f00;border:2px solid #fff;border-radius:50%;transform:translate(-50%,-50%)"></div>';
+      document.body.appendChild(pivot);
+      var label = document.createElement('div');
+      label.id = 'debug-pivot-label';
+      label.style.cssText = 'position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);background:rgba(0,0,0,0.75);color:#fff;font:12px monospace;padding:4px 8px;border-radius:4px;pointer-events:none;z-index:3001;white-space:nowrap;';
+      label.textContent = 'pivot 50% 50%';
+      document.body.appendChild(label);
+      setInterval(function(){
+        try {
+          var rx = getVar('--rx'), ry = getVar('--ry'), rz = getVar('--rz');
+          label.textContent = 'pivot 50% 50% · rx ' + rx + ' · ry ' + ry + ' · rz ' + rz;
+        } catch(e){}
+      }, 250);
+    }
     if (DEBUG) {
       chip = document.createElement('div');
       chip.id = 'debug-chip';
