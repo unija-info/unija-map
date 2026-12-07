@@ -4,7 +4,7 @@
   var DEBUG_PAGE = (function () { try { return new URLSearchParams(window.location.search).has('debugpage'); } catch (e) { return false; } })();
   var DEBUG_PIVOT = (function () { try { return new URLSearchParams(window.location.search).get('debug') === 'pivot'; } catch (e) { return false; } })();
   if (!DEBUG && !DEBUG_PAGE && !DEBUG_PIVOT) return;
-  var APP_VERSION = 'v104';
+  var APP_VERSION = 'v105';
   var chip = null, page = null, pageTimer = null, paused = false;
 
   function getVar(name) {
@@ -128,7 +128,7 @@
     if (DEBUG_PIVOT) {
       var pivot = document.createElement('div');
       pivot.id = 'debug-pivot';
-      pivot.style.cssText = 'position:fixed;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;pointer-events:none;z-index:3001;';
+      pivot.style.cssText = 'position:fixed;left:0;top:0;width:40px;height:40px;margin:-20px 0 0 -20px;pointer-events:none;z-index:3001;';
       pivot.innerHTML = '<div style="position:absolute;left:50%;top:0;bottom:0;width:2px;background:rgba(255,0,0,0.9);transform:translateX(-50%)"></div><div style="position:absolute;top:50%;left:0;right:0;height:2px;background:rgba(255,0,0,0.9);transform:translateY(-50%)"></div><div style="position:absolute;left:50%;top:50%;width:8px;height:8px;background:#f00;border:2px solid #fff;border-radius:50%;transform:translate(-50%,-50%)"></div>';
       document.body.appendChild(pivot);
       var pivotLevel = document.createElement('div');
@@ -144,15 +144,20 @@
       setInterval(function(){
         try {
           var rx = getVar('--rx'), ry = getVar('--ry'), rz = getVar('--rz');
+          var mall = document.querySelector('.mall');
           var levels = document.querySelector('.levels');
+          if (mall) {
+            var m = mall.getBoundingClientRect();
+            var cx = m.left + m.width/2, cy = m.top + m.height/2;
+            pivot.style.left = cx + 'px';
+            pivot.style.top = cy + 'px';
+          }
           if (levels) {
             var r = levels.getBoundingClientRect();
             pivotLevel.style.left = (r.left + r.width/2) + 'px';
             pivotLevel.style.top = (r.top + r.height/2) + 'px';
-            label.textContent = 'red=viewport 50% 50% · blue=levels center · rx ' + rx + ' · ry ' + ry + ' · rz ' + rz;
-          } else {
-            label.textContent = 'pivot 50% 50% · rx ' + rx + ' · ry ' + ry + ' · rz ' + rz;
           }
+          label.textContent = 'red=.mall center (true pivot) · blue=levels bbox center (not pivot) · rx ' + rx + ' · ry ' + ry + ' · rz ' + rz;
         } catch(e){}
       }, 100);
     }
