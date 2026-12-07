@@ -2,6 +2,33 @@
 
 Experiment: indoor 3D map for SASMEC @IIUM. Branch `beta`. Plan lives in `PLAN.md`; this file is the session log.
 
+## Checkpoint 21 — 2026-12-08 (flat L1 done + drag/pan/pivot investigation — parked at `v106`, pivot still open)
+
+**Headspace:** Long, screenshot-driven session. Owner tests on desktop with real drags and asks "why" before "fix it". Each report was a real bug, but several were my own debug tools lying (bbox centers, window-vs-main center). Next-you: measure with `getBoundingClientRect` on the real art (`svg`, `g[id^="_N."]`), never on the level box, and never trust a marker until it matches what the owner sees.
+
+**What shipped (pushed `beta`):**
+- `50b40bb` L1 floor wired (13 pins, sheets, deep links).
+- `012ad2e` `v100` all-level px pin placement (`initSvgLayerPins` loops `mallLevels`).
+- `5a11de6` `v101` unique mask ids (`mask-G`, `mask-L1`).
+- `d3ebf40` `v102` drag direction fix (RZ/RY `+dx`).
+- `fabd26c`, `80b11de`, `1e04cf4` `v103–v105` `?debug=pivot` (red = `.mall` center, blue = levels bbox, labelled not-pivot).
+- `b4530cb` `v106` middle/Ctrl pan in screen space (`translate` first in `rebuildTx`); verified +200px drag → +213px art x.
+- `e8d2717` `v107` step 2 (center art in level box) → **reverted** by `e051f75` per owner ("rollback to step one, something broke"). Live state = `b4530cb` layout.
+
+**Bugs + lessons:**
+21. Drag direction inverted (`RZ = baseRZ - dx`). Symptom: left drag went right. Cause: sign. Lesson: check drag sign with a synthetic `pointermove` before claiming a fix (`-100 → -75`, `+100 → -15`).
+22. Pivot debug used `window` center (`50%` of viewport) while the map lives in `.main` (starts at the 300px sidebar). Lesson: the pivot is `.mall` center; measure it from `getBoundingClientRect` of `.mall`, not from `innerWidth/2`.
+23. Pan applied inside the rotated frame (`translate` after `rotateX/Z`), so a horizontal drag moved the floor diagonally. Fixed `v106` by moving `translate` first. Lesson: in a CSS transform list, the rightmost function runs first; screen-space moves go leftmost.
+24. Art top-left aligned in a 96×64vmin box that overflows (art ≈116vmin tall). Rotation pivot = box center, so the art sits ~200px off pivot and orbits when spun. Step 2 attempted to centre the art (`--art-h`, `top:calc((64vmin - var(--art-h))/2)`, pins offset by the same shift). Result: pins stayed right, but the surroundings footprint gap changed and the owner reverted. Lesson: layout changes to the base floor ripple into the surroundings alignment and every pin; get the go and verify the footprint visually first.
+25. Measured the "level-current" view as if it were the overview. `.level--current` has `rotate3d(20deg)` + `translateZ(15vmin)`, so projections differ between the floor and the surroundings. Lesson: compare alignment only in the view where both layers share a transform (overview).
+26. Remaining pivot walk is by design: the stack has `translateZ(-15vmin)` so the G plate sits ~170px below the pivot at rest. Fix needs re-basing the stack. Not done.
+
+**Open threads (owner):**
+- Pivot / spin: decide whether the pivot should sit on the G plate (remove the `-15vmin` depth offset and re-base the stack `translateZ` values) or on the stack's middle (current). Needs go.
+- L2–L9 SVGs still waiting (dept ids `_N.`, `mask-Lx`, viewBox per floor). Pins auto-place via `initSvgLayerPins` loop.
+- Indoor3D floor tap parked (`v97`), explicit `?extrusion=indoor3d` only.
+- Push state: all above is on `origin/beta` (`e051f75`). No uncommitted work from this session besides this note.
+
 ## Checkpoint 20 — 2026-12-08 (L1 pathway — each level different VOID, mask id collision, `v101`)
 
 **Owner report:** Raw `L1.svg` corridors (white pathway) vs in-page L1 corridors different.
