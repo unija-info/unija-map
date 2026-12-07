@@ -2,6 +2,18 @@
 
 Experiment: indoor 3D map for SASMEC @IIUM. Branch `beta`. Plan lives in `PLAN.md`; this file is the session log.
 
+## Checkpoint 20 — 2026-12-08 (L1 pathway — each level different VOID, mask id collision, `v101`)
+
+**Owner report:** Raw `L1.svg` corridors (white pathway) vs in-page L1 corridors different.
+
+**Root cause:** Both inlined floors had `<mask id="mask">` + `.cls-4{mask:url(#mask)}`. DOM ids must be unique — when `level--1` (LG, `964.39×1168.69`) and `level--2` (L1, `946.27×1168.43`) are together, L1’s `url(#mask)` resolved to the **first** mask in the document (LG’s `VOID` with its own corridor cutouts), so L1 was cut with LG’s voids.
+
+**What shipped (`beta` `012ad2e`→`5a11de6`, `v100`→`v101`):**
+- Made masks unique per floor: `mask-G` / `mask-L1` and `url(#mask-G)` / `url(#mask-L1)` in both `SVG/LG.svg`, `SVG/L1.svg` and the inlined copies in `index.html`. No other ids needed.
+- Verified raw vs in-page now match (white corridors at same X).
+
+**Note:** Each level has a **different** `VOID` / `pathway` (different corridor geometry). Keep the mask (and any future filter/clip) ids unique per level when adding `L2..L9`.
+
 ## Checkpoint 19 — 2026-12-08 (L1 pin drift — same viewBox-px fix as LG, `v99`→`v100`)
 
 **Owner report:** LG marker centered, L1 marker offset (yellow at bottom, pin in middle, red arrow). Same drift LG had earlier.
