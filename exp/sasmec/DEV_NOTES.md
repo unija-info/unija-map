@@ -2,6 +2,22 @@
 
 Experiment: indoor 3D map for SASMEC @IIUM. Branch `beta`. Plan lives in `PLAN.md`; this file is the session log.
 
+## Checkpoint 19 — 2026-12-08 (L1 pin drift — same viewBox-px fix as LG, `v99`→`v100`)
+
+**Owner report:** LG marker centered, L1 marker offset (yellow at bottom, pin in middle, red arrow). Same drift LG had earlier.
+
+**Root cause:** `initSvgLayerPins` only handled `level--1` (G). It used `scale = sw/vw` px placement (`px = (cx - vb.x)*scale`) so the SVG filling the `96vmin` level stays aligned. L1 pins were still the static `left:51.05%` percentages from the inject — `%` is `%` of the `64vmin` level, not `%` of the SVG’s `118vmin` rendered height, so `L1-11` shape center `(1077,669)` vs pin tip `(860,507)` delta `217px`.
+
+**What shipped (`beta` `50b40bb`→`012ad2e`, `v99`→`v100`):**
+- Generalized `initSvgLayerPins` to loop `mallLevels` (G/L1..L9), each with its own `viewBox`/`sw`, `floor = LEVEL_TO_FLOOR[idx+1]`, `gid = floor + '-' + n`, same centroid logic (rect center / polygon Shoelace centroid / path `getBBox`), `sw/vw` px placement. `L1-11` (`_11._Klinik_Ent`) now `left:431.5px; top:898.2px` → tip `(1074,665)` vs shape `(1077,669)` delta `3px`.
+- `LG.svg` (`964.39×1168.69`) + `L1.svg` (`946.27×1168.43`) inlined, `G-01..13` + `L1-01..13` pins + `content__item` sheets, `highlightDept`/`previewDept` already `FLOOR_TO_LEVEL` generalized, deep links `?floor=G/L1` + `#L1-11` verified yellow + sheet.
+
+**Verified (`127.0.0.1:5501` Five Server + `127.0.0.1:8001`):**
+- `L1-11` pin and yellow now coincide (delta 3px) on both servers, `G-02`/`G-11` still centered. `?floor=L1` 13 pins, `?floor=L1#L1-11` yellow + sheet, `?debug` chip `lvl 2`.
+- Live `beta-unija-map.vercel.app` at `50b40bb` already had `51.05%/85.80%` HTML but needed hard refresh; `012ad2e` now serves px pins.
+
+**Lesson:** Pins are viewBox-px, not level-%. The LG fix (`scale = svg width / viewBox width`) must apply to every floor; adding a floor without extending the loop reintroduces the drift.
+
 ## Checkpoint 18 — 2026-12-06 (indoor3d B: single renderer, parked — `?v=85`→`v97`)
 
 **Owner ask:** do B (one source, one renderer) with detailed maintenance, then iterate on indoor3d.
