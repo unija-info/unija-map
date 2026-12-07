@@ -8,8 +8,8 @@
       "name": "Pusat Penilaian Kehamilan",
       "category": 1,
       "pin": {
-        "x": 134.0,
-        "y": 116.5,
+        "x": 134.63,
+        "y": 116.07,
         "unit": "viewBox"
       },
       "hours": "",
@@ -22,8 +22,8 @@
       "name": "Jabatan Radiologi",
       "category": 1,
       "pin": {
-        "x": 419.3,
-        "y": 116.5,
+        "x": 419.4,
+        "y": 116.06,
         "unit": "viewBox"
       },
       "hours": "",
@@ -36,8 +36,8 @@
       "name": "Pejabat Pengarah & Pentadbiran",
       "category": 1,
       "pin": {
-        "x": 752.4,
-        "y": 116.5,
+        "x": 752.21,
+        "y": 124.06,
         "unit": "viewBox"
       },
       "hours": "",
@@ -50,8 +50,8 @@
       "name": "Jabatan Kecemasan Trauma",
       "category": 1,
       "pin": {
-        "x": 241.8,
-        "y": 353.6,
+        "x": 223.85,
+        "y": 385.08,
         "unit": "viewBox"
       },
       "hours": "",
@@ -64,8 +64,8 @@
       "name": "Musolla Baitussyifa'",
       "category": 1,
       "pin": {
-        "x": 494.5,
-        "y": 304.0,
+        "x": 503.02,
+        "y": 302.84,
         "unit": "viewBox"
       },
       "hours": "",
@@ -78,8 +78,8 @@
       "name": "Pusat Kesihatan Kanak-Kanak",
       "category": 1,
       "pin": {
-        "x": 503.0,
-        "y": 448.1,
+        "x": 502.74,
+        "y": 447.6,
         "unit": "viewBox"
       },
       "hours": "",
@@ -92,8 +92,8 @@
       "name": "Quality And Safety Office",
       "category": 1,
       "pin": {
-        "x": 714.5,
-        "y": 324.4,
+        "x": 714.74,
+        "y": 322.82,
         "unit": "viewBox"
       },
       "hours": "",
@@ -106,8 +106,8 @@
       "name": "Pusat Jagaan Kanak-Kanak",
       "category": 1,
       "pin": {
-        "x": 774.3,
-        "y": 312.5,
+        "x": 792.53,
+        "y": 303.67,
         "unit": "viewBox"
       },
       "hours": "",
@@ -120,8 +120,8 @@
       "name": "Klinik Obstetrik & Ginekologi",
       "category": 1,
       "pin": {
-        "x": 503.0,
-        "y": 714.7,
+        "x": 503.11,
+        "y": 714.26,
         "unit": "viewBox"
       },
       "hours": "",
@@ -134,8 +134,8 @@
       "name": "Unit Rehabilitasi",
       "category": 1,
       "pin": {
-        "x": 722.1,
-        "y": 735.7,
+        "x": 752.55,
+        "y": 736.01,
         "unit": "viewBox"
       },
       "hours": "",
@@ -148,8 +148,8 @@
       "name": "Klinik Ortopedik, Traumatologi & Rehabilitasi",
       "category": 1,
       "pin": {
-        "x": 500.5,
-        "y": 1015.0,
+        "x": 503.22,
+        "y": 981.63,
         "unit": "viewBox"
       },
       "hours": "",
@@ -162,7 +162,7 @@
       "name": "Kaunter Pendaftaran & Kaunter Bayaran",
       "category": 1,
       "pin": {
-        "x": 751.9,
+        "x": 752.55,
         "y": 961.9,
         "unit": "viewBox"
       },
@@ -176,8 +176,8 @@
       "name": "Farmasi Pesakit Luar",
       "category": 1,
       "pin": {
-        "x": 693.2,
-        "y": 1080,
+        "x": 749.73,
+        "y": 1106.93,
         "unit": "viewBox"
       },
       "hours": "",
@@ -188,8 +188,12 @@
       "id": "L1-01",
       "floor": "L1",
       "name": "Jabatan Patologi & Makmal Perubatan",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 338.27,
+        "y": 116.39,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
@@ -198,8 +202,12 @@
       "id": "L1-02",
       "floor": "L1",
       "name": "Anestesiologi & Pengurusan Kesakitan",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 751.7,
+        "y": 116.63,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
@@ -208,8 +216,12 @@
       "id": "L1-03",
       "floor": "L1",
       "name": "Farmasi Pesakit Dalam",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 75.11,
+        "y": 385.89,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
@@ -218,8 +230,12 @@
       "id": "L1-04",
       "floor": "L1",
       "name": "Jabatan Rekod Perubatan",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 244.21,
+        "y": 343.26,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
@@ -228,8 +244,12 @@
       "id": "L1-05",
       "floor": "L1",
       "name": "Jabatan Teknologi Maklumat",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 244.08,
+        "y": 458.28,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
@@ -238,8 +258,12 @@
       "id": "L1-06",
       "floor": "L1",
       "name": "Klinik Psikiatri & Kesihatan Mental",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 447.64,
+        "y": 330.04,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
@@ -248,8 +272,12 @@
       "id": "L1-07",
       "floor": "L1",
       "name": "Klinik Neurosains",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 447.62,
+        "y": 474.96,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
@@ -258,8 +286,12 @@
       "id": "L1-08",
       "floor": "L1",
       "name": "Pejabat Pengurusan Klinik Pakar",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 692.61,
+        "y": 467.67,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
@@ -268,8 +300,12 @@
       "id": "L1-09",
       "floor": "L1",
       "name": "Kardiologi & Kardiotorasik",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 483.09,
+        "y": 714.49,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
@@ -278,8 +314,12 @@
       "id": "L1-10",
       "floor": "L1",
       "name": "Klinik Oftalmologi",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 732.42,
+        "y": 736.54,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
@@ -288,8 +328,12 @@
       "id": "L1-11",
       "floor": "L1",
       "name": "Klinik ENT",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 483.09,
+        "y": 1002.55,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
@@ -298,8 +342,12 @@
       "id": "L1-12",
       "floor": "L1",
       "name": "Klinik Surgeri",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 732.27,
+        "y": 961.1,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""
@@ -308,8 +356,12 @@
       "id": "L1-13",
       "floor": "L1",
       "name": "Klinik Dietetik",
-      "category": null,
-      "pin": null,
+      "category": 1,
+      "pin": {
+        "x": 732.27,
+        "y": 1105.59,
+        "unit": "viewBox"
+      },
       "hours": "",
       "phone": "",
       "description": ""

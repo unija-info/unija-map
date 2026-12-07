@@ -195,6 +195,7 @@
 				try { openContent(parsed.resolvedId); } catch (e) {}
 			} else {
 				flashSasmecListRow(parsed.resolvedId);
+				try { highlightDept(parsed.resolvedId); } catch (e) {}
 				try { updateSasmecURL({ floor: LEVEL_TO_FLOOR[parsed.resolvedLevel] || null, id: parsed.resolvedId }); } catch (e) {}
 			}
 		}
@@ -1098,18 +1099,20 @@
 
 	function highlightDept(gid) {
 		clearHighlight();
-		if (window.__i3dSelect) window.__i3dSelect(gid && gid.indexOf('G-') === 0 ? gid : null);
-		if (!gid || gid.indexOf('G-') !== 0) return;
+		var fl = gid ? floorOfSasmecId(gid) : null;
+		if (window.__i3dSelect) window.__i3dSelect(fl && FLOOR_TO_LEVEL[fl] ? gid : null);
+		if (!gid || !fl || !FLOOR_TO_LEVEL[fl]) return;
 		var n = parseInt(gid.split('-')[1], 10);
 		if (isNaN(n)) return;
-		var lgLevel = document.querySelector('.level--1');
-		var svg = lgLevel && lgLevel.querySelector('svg');
+		var lvl = FLOOR_TO_LEVEL[fl];
+		var lev = document.querySelector('.level--' + lvl);
+		var svg = lev && lev.querySelector('svg');
 		if (!svg) return;
 		var sel = svg.querySelector('g[id^="_' + n + '."]');
 		if (sel) sel.classList.add('dept--selected');
-		var capSel = lgLevel.querySelector('.dept-cap [data-n="' + n + '"]');
+		var capSel = lev.querySelector('.dept-cap [data-n="' + n + '"]');
 		if (capSel) capSel.classList.add('dept--selected');
-		var capSelR = lgLevel.querySelector('.dept-cap-real [data-n="' + n + '"]');
+		var capSelR = lev.querySelector('.dept-cap-real [data-n="' + n + '"]');
 		if (capSelR) capSelR.classList.add('dept--selected');
 	}
 	function clearHighlight() {
@@ -1119,20 +1122,23 @@
 		document.querySelectorAll('.dept--preview').forEach(function(el){ el.classList.remove('dept--preview'); });
 	}
 	function previewDept(gid, on) {
-		if (!gid || gid.indexOf('G-') !== 0) return;
+		var fl = gid ? floorOfSasmecId(gid) : null;
+		if (!gid || !fl || !FLOOR_TO_LEVEL[fl]) return;
 		var n = parseInt((gid||'').split('-')[1], 10);
 		if (isNaN(n)) return;
-		var svg = document.querySelector('.level--1 svg');
+		var lvl = FLOOR_TO_LEVEL[fl];
+		var lev = document.querySelector('.level--' + lvl);
+		var svg = lev && lev.querySelector('svg');
 		var sel = svg && svg.querySelector('g[id^="_' + n + '."]');
 		if (!sel) return;
 		if (on) sel.classList.add('dept--preview');
 		else sel.classList.remove('dept--preview');
-		var capSel = document.querySelector('.level--1 .dept-cap [data-n="' + n + '"]');
+		var capSel = lev && lev.querySelector('.dept-cap [data-n="' + n + '"]');
 		if (capSel) {
 			if (on) capSel.classList.add('dept--preview');
 			else capSel.classList.remove('dept--preview');
 		}
-		var capSelR = document.querySelector('.level--1 .dept-cap-real [data-n="' + n + '"]');
+		var capSelR = lev && lev.querySelector('.dept-cap-real [data-n="' + n + '"]');
 		if (capSelR) {
 			if (on) capSelR.classList.add('dept--preview');
 			else capSelR.classList.remove('dept--preview');

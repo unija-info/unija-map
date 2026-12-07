@@ -1,6 +1,6 @@
 # Plan: SASMEC @IIUM indoor map → `exp/sasmec` (beta)
 
-Status: baseline port done, real data in, **Level G fully usable + mobile polish + debug + M9 deep links + dead-pin & stuck-preview fixes + minimizable sheet + desktop sidebar toggle + list overlap fix + unified info bar + pan + surroundings art + free spin + zoom-split fix + dept 3D + extrusion test switch + true center pivot + indoor3d single renderer (parked, `?extrusion=indoor3d` G-only, pins per floor, all-levels fix)** (uncommitted, `?v=97`). Next: debug indoor3d floor tap + L1–L9 floors. Restructured into `ref/` and `map/`.
+Status: baseline port done, real data in, **Level G fully usable + mobile polish + debug + M9 deep links + dead-pin & stuck-preview fixes + minimizable sheet + desktop sidebar toggle + list overlap fix + unified info bar + pan + surroundings art + free spin + zoom-split fix + dept 3D + extrusion test switch + true center pivot + indoor3d single renderer (parked)** (committed `bc46016`, `?v=97`). **DESIGNING 2026-12-07: 3D postponed, flat-first for L1–L9; multi-floor lifts/stairs/escalators design recorded — see flat-plan. 2026-12-08: LG redesigned with guide (964.39x1168.69), L1 wired (946.27x1168.43) — 13 pins each, yellow highlight, deep links `?floor=G/L1` + `#G-03/L1-03`, content sheets + `spaces.json` viewBox pins, `?v=99`.** Restructured into `ref/` and `map/`.
 
 ## Milestones
 
@@ -12,7 +12,7 @@ Status: baseline port done, real data in, **Level G fully usable + mobile polish
 | M4 | LG pins centred on rooms, `viewBox` coordinates stored in JSON | DONE, verified 13/13 incl. tilted (Checkpoint 3) |
 | M5 | Freestyle 3D (orbit, yaw, wheel zoom, upright pins, labels) | DONE, owner-approved |
 | M6 | Yellow solid + glow highlight, hover preview, from list/pin/content | DONE, owner-approved |
-| M7 | L1–L9 floor SVGs: inline, generalise pin/highlight code, fill `pin` | NEXT, waiting on `L1.svg`…`L9.svg` |
+| M7 | L1–L9 floor SVGs — **flat-first** (postponed 3D): inline `L1.svg`…`L9.svg` into `.level--2..10`, generalise pin/highlight beyond `G-`, fill `pin` | **LG redesigned DONE** (964.39x1168.69, 13 pins), **L1 DONE** (946.27x1168.43, 13 pins, `?v=99`) — L2-L9 waiting on SVG, `MAINTENANCE.md` §4 + `sasmec-flat-plan.md` |
 | M8 | Real Android Chrome check (touch orbit, pinch) | DONE — video verified, blue flash + drag-then-tap fixed, `?debug` shipped |
 | M8b | Debug overlay `?debug` chip + `?debugpage` full (ported from kgb/map) | DONE, `?v=8` (deepLink in snapshot) |
 | M9 | Shareable deep links — every level `G/L1..L9` + every location `G-01..L9` opens directly | DONE (Checkpoint 5), `?floor=G` canonical, `?lvl` alias, hash wins |
@@ -30,8 +30,9 @@ Status: baseline port done, real data in, **Level G fully usable + mobile polish
 | M9m | 22 walls, self-computing spacing | Live-verified here, phone check pending (Checkpoint 15), `?v=64` |
 | M9n | `?extrusion=fake\|flat\|real` test switch (`real`→fake fallback + warn, debugpage block, URL>stored) | Live-verified here, phone check pending (Checkpoint 15), `?v=65` |
 | M9o | True center pivot (Option A: `perspective-origin 50% 50%` + `left 50%`, footprint preserved) | FIXED + owner-verified (Checkpoint 16), `?v=66` |
-| M9p | Indoor3D single renderer B (floor texture + Dept extrude + projected pins + shared camera, `MAINTENANCE.md`, `indoor3d` flag, parked — floor tap still not working) | WIP (Checkpoint 18), `?v=97` |
-| M10 | Google Sheet sync, search/mobile/a11y improvements, housekeeping | TODO |
+| M9p | Indoor3D single renderer B (floor texture + Dept extrude + projected pins + shared camera, `MAINTENANCE.md`, `indoor3d` flag) | PARKED 2026-12-07 — 3D postponed, `?extrusion=indoor3d` explicit only (floor tap not working, `v97`), keep `fake` as default; WIP (Checkpoint 18) |
+| M10 | Google Sheet sync, search/mobile/a11y improvements, housekeeping | TODO — after M7 flat |
+| M10b | Multi-floor places (lift / staircase / escalator) spanning floors | DESIGNING 2026-12-07 — best practice: one logical place, one instance per floor linked by `group` (e.g. `lift-a`), SVG layers `LIFT_A`/`STAIR_A` (not `_N.`), grey landmark style; A) landmark only vs B) linked select + floor pills — pending design |
 | M11 | Commit / push | Only on owner's go |
 
 ## Layout (current)

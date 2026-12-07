@@ -3,7 +3,7 @@
   var DEBUG = (function () { try { return new URLSearchParams(window.location.search).has('debug'); } catch (e) { return false; } })();
   var DEBUG_PAGE = (function () { try { return new URLSearchParams(window.location.search).has('debugpage'); } catch (e) { return false; } })();
   if (!DEBUG && !DEBUG_PAGE) return;
-  var APP_VERSION = 'v97';
+  var APP_VERSION = 'v99';
   var chip = null, page = null, pageTimer = null, paused = false;
 
   function getVar(name) {
