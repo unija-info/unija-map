@@ -237,7 +237,8 @@ button:focus {
 	   Left/top are tuned so both footprints land on the same screen pixels. */
 	position: absolute;
 	left: 11.05%;
-	top: 20.89%;
+	/* v107: 20.89% (26.74vmin) minus the G art centring shift (26.17vmin); keeps the same local offset to the art */
+	top: 0.57vmin;
 	width: 181.07vmin;
 	height: auto;
 }
@@ -350,6 +351,17 @@ button:focus {
 	position: absolute;
 	top: 0;
 	left: 0;
+}
+
+/* v107: art centred in its 96x64vmin box so the floor's visual centre IS the rotation pivot.
+   --art-h = viewBox height in vmin (set per floor by JS); overflow is split above/below. */
+.level > svg,
+.level .dept-extrude {
+	position: absolute;
+	left: 0;
+	top: calc((64vmin - var(--art-h, 116vmin)) / 2);
+	width: 100%;
+	height: auto;
 }
 
 .level--2 {

@@ -923,12 +923,14 @@
 			var vw = vb.width || 963.64, vh = vb.height || 1169.09;
 			var floor = LEVEL_TO_FLOOR[idx+1];
 			if (!floor) return;
+			levelEl.style.setProperty('--art-h', (96 * vh / vw).toFixed(3) + 'vmin');
 			function placePinsForLevel() {
 				var svgCS = getComputedStyle(svg);
 				var sw = parseFloat(svgCS.width), sh = parseFloat(svgCS.height);
 				if (!sw || !sh) { requestAnimationFrame(placePinsForLevel); return; }
 				var scale = sw / vw;
-				var offX = 0, offY = 0;
+				// art is centred in the level box (see style.css --art-h): offset pins by the same shift
+				var offX = 0, offY = (levelEl.clientHeight - sh) / 2;
 				var deptGroups = svg.querySelectorAll('g[id^="_"]');
 				deptGroups.forEach(function(g) {
 					var id = g.getAttribute('id') || '';

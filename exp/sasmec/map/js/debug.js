@@ -4,7 +4,7 @@
   var DEBUG_PAGE = (function () { try { return new URLSearchParams(window.location.search).has('debugpage'); } catch (e) { return false; } })();
   var DEBUG_PIVOT = (function () { try { return new URLSearchParams(window.location.search).get('debug') === 'pivot'; } catch (e) { return false; } })();
   if (!DEBUG && !DEBUG_PAGE && !DEBUG_PIVOT) return;
-  var APP_VERSION = 'v106';
+  var APP_VERSION = 'v107';
   var chip = null, page = null, pageTimer = null, paused = false;
 
   function getVar(name) {
