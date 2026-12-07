@@ -730,7 +730,8 @@
 
 		function rebuildTx() {
 			panX = pendingPanX; panY = pendingPanY;
-			var baseTx = 'rotateX(var(--rx, 70deg)) rotateZ(var(--rz, -45deg)) rotateY(var(--ry, 0deg)) translateZ(-15vmin) translate(' + panX + 'px,' + panY + 'px) scale3d(' + scale + ',' + scale + ',1)';
+			// pan first = screen-space (moves with the mouse, not rotated by rx/rz/ry)
+			var baseTx = 'translate(' + panX + 'px,' + panY + 'px) rotateX(var(--rx, 70deg)) rotateZ(var(--rz, -45deg)) rotateY(var(--ry, 0deg)) translateZ(-15vmin) scale3d(' + scale + ',' + scale + ',1)';
 			mallLevelsEl.style.transform = baseTx;
 			mallLevelsEl.style.webkitTransform = baseTx;
 			var rsv = document.querySelector('.surroundings');
