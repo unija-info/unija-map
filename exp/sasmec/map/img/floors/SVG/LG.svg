@@ -11,7 +11,7 @@
       }
 
       .cls-4 {
-        mask: url(#mask);
+        mask: url(#mask-G);
       }
 
       .cls-3 {
@@ -26,7 +26,7 @@
         fill: #9ddce0;
       }
     </style>
-    <mask id="mask" x="-34.74" y="-30.38" width="1075.25" height="1332.22" maskUnits="userSpaceOnUse">
+    <mask id="mask-G" x="-34.74" y="-30.38" width="1075.25" height="1332.22" maskUnits="userSpaceOnUse">
       <g>
         <rect class="cls-3" x="-34.24" y="-29.88" width="1074.25" height="1331.22"/>
         <g id="VOID">
