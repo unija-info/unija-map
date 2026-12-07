@@ -912,80 +912,79 @@
 	}
 
 	function initSvgLayerPins() {
-		var lgLevel = document.querySelector('.level--1');
-		if (!lgLevel) return;
-		var svg = lgLevel.querySelector('svg');
-		var pinsWrap = lgLevel.querySelector('.level__pins');
-		if (!svg || !pinsWrap) return;
-		pinsWrap.style.display = 'block';
-		var oldAnchor = svg.querySelector('#pin-anchors');
-		if (oldAnchor) oldAnchor.remove();
-		var vb = svg.viewBox && svg.viewBox.baseVal ? svg.viewBox.baseVal : {width:963.64,height:1169.09,x:0,y:0};
-		var vw = vb.width || 963.64, vh = vb.height || 1169.09;
-		function placePins() {
-			// the SVG has no CSS size: it fills the level width and keeps its ratio (top-left aligned, may overflow the level height) - map viewBox units via its real laid-out width
-			var svgCS = getComputedStyle(svg);
-			var sw = parseFloat(svgCS.width), sh = parseFloat(svgCS.height);
-			if (!sw || !sh) { requestAnimationFrame(placePins); return; }
-			var scale = Math.min(sw / vw, sh / vh);
-			var offX = 0, offY = 0;
-			var deptGroups = svg.querySelectorAll('g[id^="_"]');
-			deptGroups.forEach(function(g) {
-				var id = g.getAttribute('id') || '';
-				var m = id.match(/^_(\d+)\./);
-				if (!m) return;
-				var n = parseInt(m[1], 10);
-				if (n < 1 || n > 13) return;
-				var gid = 'G-' + (n < 10 ? '0' + n : n);
-				var pin = pinsWrap.querySelector('.pin[data-space="' + gid + '"]');
-				if (!pin) return;
-				try {
-					var shape = g.querySelector('path, rect, polygon');
-					var cx, cy;
-					if (shape) {
-						var tag = shape.tagName.toLowerCase();
-						if (tag === 'rect') {
-							var x = parseFloat(shape.getAttribute('x'))||0, y = parseFloat(shape.getAttribute('y'))||0;
-							var w = parseFloat(shape.getAttribute('width'))||0, h = parseFloat(shape.getAttribute('height'))||0;
-							cx = x + w/2; cy = y + h/2;
-						} else if (tag === 'polygon') {
-							var ptsStr = shape.getAttribute('points')||'';
-							var nums = ptsStr.trim().split(/[\s,]+/).map(parseFloat).filter(function(v){return !isNaN(v);});
-							var pts = [];
-							for (var i=0;i+1<nums.length;i+=2) pts.push([nums[i], nums[i+1]]);
-							if (pts.length >= 3) {
-								var area=0, cxs=0, cys=0;
-								for (var i=0;i<pts.length;i++) {
-									var p1=pts[i], p2=pts[(i+1)%pts.length];
-									var cross = p1[0]*p2[1] - p2[0]*p1[1];
-									area += cross;
-									cxs += (p1[0]+p2[0])*cross;
-									cys += (p1[1]+p2[1])*cross;
-								}
-								area *= 0.5;
-								if (Math.abs(area) > 1e-6) { cx = cxs/(6*area); cy = cys/(6*area); }
-								else { var bb=shape.getBBox(); cx=bb.x+bb.width/2; cy=bb.y+bb.height/2; }
+		// pin placement that fixed LG drift: scale = real SVG width / viewBox width, px left/top. Apply to all levels (G/L1..L9) so L1 uses same math.
+		mallLevels.forEach(function(levelEl, idx) {
+			var svg = levelEl.querySelector('svg');
+			var pinsWrap = levelEl.querySelector('.level__pins');
+			if (!svg || !pinsWrap) return;
+			pinsWrap.style.display = 'block';
+			var vb = svg.viewBox && svg.viewBox.baseVal ? svg.viewBox.baseVal : {width:963.64,height:1169.09,x:0,y:0};
+			var vw = vb.width || 963.64, vh = vb.height || 1169.09;
+			var floor = LEVEL_TO_FLOOR[idx+1];
+			if (!floor) return;
+			function placePinsForLevel() {
+				var svgCS = getComputedStyle(svg);
+				var sw = parseFloat(svgCS.width), sh = parseFloat(svgCS.height);
+				if (!sw || !sh) { requestAnimationFrame(placePinsForLevel); return; }
+				var scale = sw / vw;
+				var offX = 0, offY = 0;
+				var deptGroups = svg.querySelectorAll('g[id^="_"]');
+				deptGroups.forEach(function(g) {
+					var id = g.getAttribute('id') || '';
+					var m = id.match(/^_(\d+)\./);
+					if (!m) return;
+					var n = parseInt(m[1], 10);
+					var gid = floor + '-' + (n < 10 ? '0' + n : n);
+					var pin = pinsWrap.querySelector('.pin[data-space="' + gid + '"]');
+					if (!pin) return;
+					try {
+						var shape = g.querySelector('path, rect, polygon');
+						var cx, cy;
+						if (shape) {
+							var tag = shape.tagName.toLowerCase();
+							if (tag === 'rect') {
+								var x = parseFloat(shape.getAttribute('x'))||0, y = parseFloat(shape.getAttribute('y'))||0;
+								var w = parseFloat(shape.getAttribute('width'))||0, h = parseFloat(shape.getAttribute('height'))||0;
+								cx = x + w/2; cy = y + h/2;
+							} else if (tag === 'polygon') {
+								var ptsStr = shape.getAttribute('points')||'';
+								var nums = ptsStr.trim().split(/[\s,]+/).map(parseFloat).filter(function(v){return !isNaN(v);});
+								var pts = [];
+								for (var i=0;i+1<nums.length;i+=2) pts.push([nums[i], nums[i+1]]);
+								if (pts.length >= 3) {
+									var area=0, cxs=0, cys=0;
+									for (var i=0;i<pts.length;i++) {
+										var p1=pts[i], p2=pts[(i+1)%pts.length];
+										var cross = p1[0]*p2[1] - p2[0]*p1[1];
+										area += cross;
+										cxs += (p1[0]+p2[0])*cross;
+										cys += (p1[1]+p2[1])*cross;
+									}
+									area *= 0.5;
+									if (Math.abs(area) > 1e-6) { cx = cxs/(6*area); cy = cys/(6*area); }
+									else { var bb=shape.getBBox(); cx=bb.x+bb.width/2; cy=bb.y+bb.height/2; }
+								} else { var bb=shape.getBBox(); cx=bb.x+bb.width/2; cy=bb.y+bb.height/2; }
 							} else { var bb=shape.getBBox(); cx=bb.x+bb.width/2; cy=bb.y+bb.height/2; }
-						} else { var bb=shape.getBBox(); cx=bb.x+bb.width/2; cy=bb.y+bb.height/2; }
-					} else { var bb=g.getBBox(); cx=bb.x+bb.width/2; cy=bb.y+bb.height/2; }
-					var px = offX + (cx - vb.x) * scale;
-					var py = offY + (cy - vb.y) * scale;
-					pin.style.left = px.toFixed(1) + 'px';
-					pin.style.top = py.toFixed(1) + 'px';
-					pin.style.transform = '';
-					pin.setAttribute('data-layer', id);
-				} catch (e) {}
-			});
-		}
-		placePins();
-		var obs = new MutationObserver(function(){ if (lgLevel.classList.contains('level--current')) requestAnimationFrame(placePins); });
-		obs.observe(lgLevel, {attributes:true, attributeFilter:['class']});
-		var ro = window.ResizeObserver ? new ResizeObserver(function(){ requestAnimationFrame(placePins); }) : null;
-		if (ro) ro.observe(pinsWrap);
-		else window.addEventListener('resize', function(){ requestAnimationFrame(placePins); });
-		window.addEventListener('load', placePins);
-		setTimeout(placePins, 400);
-		setTimeout(placePins, 1200);
+						} else { var bb=g.getBBox(); cx=bb.x+bb.width/2; cy=bb.y+bb.height/2; }
+						var px = offX + (cx - vb.x) * scale;
+						var py = offY + (cy - vb.y) * scale;
+						pin.style.left = px.toFixed(1) + 'px';
+						pin.style.top = py.toFixed(1) + 'px';
+						pin.style.transform = '';
+						pin.setAttribute('data-layer', id);
+					} catch (e) {}
+				});
+			}
+			placePinsForLevel();
+			var obs = new MutationObserver(function(){ if (levelEl.classList.contains('level--current')) requestAnimationFrame(placePinsForLevel); });
+			obs.observe(levelEl, {attributes:true, attributeFilter:['class']});
+			var ro = window.ResizeObserver ? new ResizeObserver(function(){ requestAnimationFrame(placePinsForLevel); }) : null;
+			if (ro) ro.observe(pinsWrap);
+			else window.addEventListener('resize', function(){ requestAnimationFrame(placePinsForLevel); });
+			window.addEventListener('load', placePinsForLevel);
+			setTimeout(placePinsForLevel, 400);
+			setTimeout(placePinsForLevel, 1200);
+		});
 	}
 	function initDeptExtrude() {
 		var lgLevel = document.querySelector('.level--1');
