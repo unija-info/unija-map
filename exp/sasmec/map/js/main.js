@@ -90,7 +90,7 @@
 		sortByNameCtrl = document.querySelector('#sort-by-name'),
 		toggle3dCtrl = document.querySelector('#toggle-3d'),
 		// listjs initiliazation (all mall´s spaces)
-		spacesList = new List('spaces-list', { valueNames: ['list__link', { data: ['level'] }, { data: ['category'] } ]} ),
+		spacesList = new List('spaces-list', { valueNames: ['list__link', { data: ['level'] }, { data: ['floor'] } ]} ),
 		FLOOR_TO_LEVEL = { 'G': 1, 'L1': 2, 'L2': 3, 'L3': 4, 'L4': 5, 'L5': 6, 'L6': 7, 'L7': 8, 'L8': 9, 'L9': 10 },
 		LEVEL_TO_FLOOR = { 1: 'G', 2: 'L1', 3: 'L2', 4: 'L3', 5: 'L4', 6: 'L5', 7: 'L6', 8: 'L7', 9: 'L8', 10: 'L9' },
 
@@ -699,7 +699,7 @@
 	// alias for older call sites
 	function setFlat(on, persist) { setExtrusionMode(on ? 'flat' : 'fake', persist); }
 
-	// --- freestyle 3D orbit (rx/ry/rz) — flat SVG stack tumbles like a 3D object ---
+	// --- map gestures: mouse-left pans, mouse-right orbits; touch keeps one-finger orbit ---
 	function initDragRotate() {
 		var mainEl = document.querySelector('.main');
 		if (!mainEl || !mallLevelsEl) return;
@@ -761,6 +761,11 @@
 
 		function getDistance(a, b) { var dx = a.x - b.x, dy = a.y - b.y; return Math.hypot(dx, dy); }
 		function getMid(a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
+		function capturePointer(ev) {
+			try {
+				if (mainEl.setPointerCapture) mainEl.setPointerCapture(ev.pointerId);
+			} catch (e) {}
+		}
 
 		mainEl.addEventListener('pointerdown', function(ev) {
 			if (ev.pointerType === 'mouse' && ev.button !== 0 && ev.button !== 1 && ev.button !== 2) return;
@@ -784,7 +789,8 @@
 				activeButton = ev.button;
 				startX = ev.clientX;
 				startY = ev.clientY;
-				baseRX = rx; baseRY = ry; baseRZ = rz; basePanX = panX; basePanY = panY; isPan = (ev.button === 1) || ev.ctrlKey || ev.metaKey;
+				baseRX = rx; baseRY = ry; baseRZ = rz; basePanX = panX; basePanY = panY;
+				isPan = ev.pointerType === 'mouse' && ((ev.button === 0 && !ev.shiftKey) || ev.button === 1);
 				pendingRX = rx; pendingRY = ry; pendingRZ = rz;
 			} else if (pointers.size === 2) {
 				hasMoved = true;
@@ -801,13 +807,15 @@
 		});
 
 		mainEl.addEventListener('contextmenu', function(ev) {
-			if (isPointerDown && activeButton === 2) ev.preventDefault();
+			if (ev.target.closest && ev.target.closest('.mallnav, .spaces-list, .search, .content, .content__button, .pin, .i3d-pin, button')) return;
+			if (activeButton === 2) ev.preventDefault();
 		});
 
 		mainEl.addEventListener('pointermove', function(ev) {
 			if (!pointers.has(ev.pointerId)) return;
 			pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
 			if (pointers.size === 2) {
+				capturePointer(ev);
 				var pts = Array.from(pointers.values());
 				var dist = getDistance(pts[0], pts[1]) || 1;
 				var mid = getMid(pts[0], pts[1]);
@@ -828,6 +836,7 @@
 			if (!hasMoved && Math.hypot(dx, dy) > 2) {
 				hasMoved = true;
 				mainEl.classList.add('is-dragging');
+				capturePointer(ev);
 			}
 			if (!hasMoved) return;
 			if (isPan) {
@@ -835,13 +844,9 @@
 				pendingPanX = clamp(basePanX + dx, -lim1, lim1);
 				pendingPanY = clamp(basePanY + dy, -lim1, lim1);
 				scheduleApply();
-			} else if (activeButton === 2 || ev.shiftKey) {
-				pendingRY = clamp(baseRY + dx * 0.32, -60, 60);
-				pendingRX = clamp(baseRX - dy * 0.28, 10, 85);
 			} else {
-				// M9i: free spin — rz unclamped so the floor can turn full 360.
-				// Tilt stays fenced (rx 10..85) so the plate never goes flat/edge-on.
-				// Leftward drag should turn the visible map left on screen.
+				// Keep the former left-drag orbit math; right-drag now invokes it.
+				// Free spin on rz; fence tilt so the map cannot turn underneath.
 				pendingRZ = baseRZ - dx * 0.30;
 				pendingRX = clamp(baseRX - dy * 0.30, 10, 85);
 			}
@@ -888,7 +893,6 @@
 		}
 		mainEl.addEventListener('pointerup', endPointer);
 		mainEl.addEventListener('pointercancel', endPointer);
-		mainEl.addEventListener('pointerleave', endPointer);
 
 		mainEl.addEventListener('dblclick', function(ev) {
 			if (ev.target.closest && ev.target.closest('.pin, .level')) return;
@@ -1190,15 +1194,23 @@
 		levelUpCtrl.addEventListener('click', function() { navigate('Down'); });
 		levelDownCtrl.addEventListener('click', function() { navigate('Up'); });
 
-		// sort by name ctrl - add/remove category name (css pseudo element) from list and sorts the spaces by name 
+		// A-Z toggle: switch between floor-grouped order and a flat alphabetical list.
 		sortByNameCtrl.addEventListener('click', function() {
 			if( this.checked ) {
-				classie.remove(spacesEl, 'grouped-by-category');
-				spacesList.sort('list__link');
+				classie.remove(spacesEl, 'grouped-by-floor');
+				spacesList.sort('list__link', {
+					sortFunction: function(a, b) {
+						var aLink = a.elm && a.elm.querySelector('.list__link');
+						var bLink = b.elm && b.elm.querySelector('.list__link');
+						var aName = aLink ? aLink.textContent.trim().toLowerCase() : '';
+						var bName = bLink ? bLink.textContent.trim().toLowerCase() : '';
+						return aName < bName ? -1 : (aName > bName ? 1 : 0);
+					}
+				});
 			}
 			else {
-				classie.add(spacesEl, 'grouped-by-category'); 
-				spacesList.sort('category');
+				classie.add(spacesEl, 'grouped-by-floor');
+				spacesList.sort('level', { order: 'asc' });
 			}
 		});
 

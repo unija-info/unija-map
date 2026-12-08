@@ -1099,54 +1099,104 @@ body.sidebar-hidden .content.content--open {
 	margin-top: 2em;
 }
 
-.grouped-by-category [data-category='1']:first-child,
-.grouped-by-category :not([data-category='1']) + [data-category='1'],
-.grouped-by-category [data-category='2']:first-child,
-.grouped-by-category :not([data-category='2']) + [data-category='2'],
-.grouped-by-category [data-category='3']:first-child,
-.grouped-by-category :not([data-category='3']) + [data-category='3'],
-.grouped-by-category [data-category='4']:first-child,
-.grouped-by-category :not([data-category='4']) + [data-category='4'] {
+.grouped-by-floor [data-floor='G']:first-child,
+.grouped-by-floor :not([data-floor='G']) + [data-floor='G'],
+.grouped-by-floor [data-floor='L1']:first-child,
+.grouped-by-floor :not([data-floor='L1']) + [data-floor='L1'],
+.grouped-by-floor [data-floor='L2']:first-child,
+.grouped-by-floor :not([data-floor='L2']) + [data-floor='L2'],
+.grouped-by-floor [data-floor='L3']:first-child,
+.grouped-by-floor :not([data-floor='L3']) + [data-floor='L3'],
+.grouped-by-floor [data-floor='L4']:first-child,
+.grouped-by-floor :not([data-floor='L4']) + [data-floor='L4'],
+.grouped-by-floor [data-floor='L5']:first-child,
+.grouped-by-floor :not([data-floor='L5']) + [data-floor='L5'],
+.grouped-by-floor [data-floor='L6']:first-child,
+.grouped-by-floor :not([data-floor='L6']) + [data-floor='L6'],
+.grouped-by-floor [data-floor='L7']:first-child,
+.grouped-by-floor :not([data-floor='L7']) + [data-floor='L7'],
+.grouped-by-floor [data-floor='L8']:first-child,
+.grouped-by-floor :not([data-floor='L8']) + [data-floor='L8'],
+.grouped-by-floor [data-floor='L9']:first-child,
+.grouped-by-floor :not([data-floor='L9']) + [data-floor='L9'] {
 	margin-top: 4em;
 }
 
-.grouped-by-category [data-category='1']:first-child::before,
-.grouped-by-category :not([data-category='1']) + [data-category='1']::before,
-.grouped-by-category [data-category='2']:first-child::before,
-.grouped-by-category :not([data-category='2']) + [data-category='2']::before,
-.grouped-by-category [data-category='3']:first-child::before,
-.grouped-by-category :not([data-category='3']) + [data-category='3']::before,
-.grouped-by-category [data-category='4']:first-child::before,
-.grouped-by-category :not([data-category='4']) + [data-category='4']::before {
+.grouped-by-floor [data-floor='G']:first-child::before,
+.grouped-by-floor :not([data-floor='G']) + [data-floor='G']::before,
+.grouped-by-floor [data-floor='L1']:first-child::before,
+.grouped-by-floor :not([data-floor='L1']) + [data-floor='L1']::before,
+.grouped-by-floor [data-floor='L2']:first-child::before,
+.grouped-by-floor :not([data-floor='L2']) + [data-floor='L2']::before,
+.grouped-by-floor [data-floor='L3']:first-child::before,
+.grouped-by-floor :not([data-floor='L3']) + [data-floor='L3']::before,
+.grouped-by-floor [data-floor='L4']:first-child::before,
+.grouped-by-floor :not([data-floor='L4']) + [data-floor='L4']::before,
+.grouped-by-floor [data-floor='L5']:first-child::before,
+.grouped-by-floor :not([data-floor='L5']) + [data-floor='L5']::before,
+.grouped-by-floor [data-floor='L6']:first-child::before,
+.grouped-by-floor :not([data-floor='L6']) + [data-floor='L6']::before,
+.grouped-by-floor [data-floor='L7']:first-child::before,
+.grouped-by-floor :not([data-floor='L7']) + [data-floor='L7']::before,
+.grouped-by-floor [data-floor='L8']:first-child::before,
+.grouped-by-floor :not([data-floor='L8']) + [data-floor='L8']::before,
+.grouped-by-floor [data-floor='L9']:first-child::before,
+.grouped-by-floor :not([data-floor='L9']) + [data-floor='L9']::before {
 	font-size: 1.25em;
 	position: absolute;
 	top: -1.75em;
 	left: 0;
-	color: #c7c7c9;
+	color: #515158;
 }
 
-.grouped-by-category [data-category='1']:first-child::before,
-.grouped-by-category :not([data-category='1']) + [data-category='1']::before {
-	content: 'Nourish & Refresh';
-	color: #7cbf7f;
+.grouped-by-floor [data-floor='G']:first-child::before,
+.grouped-by-floor :not([data-floor='G']) + [data-floor='G']::before {
+	content: 'Ground Floor — G';
 }
 
-.grouped-by-category [data-category='2']:first-child::before,
-.grouped-by-category :not([data-category='2']) + [data-category='2']::before {
-	content: 'Learn & Create';
-	color: #6584c7;
+.grouped-by-floor [data-floor='L1']:first-child::before,
+.grouped-by-floor :not([data-floor='L1']) + [data-floor='L1']::before {
+	content: 'Level 1 — L1';
 }
 
-.grouped-by-category [data-category='3']:first-child::before,
-.grouped-by-category :not([data-category='3']) + [data-category='3']::before {
-	content: 'Swap & Give';
-	color: #dc4b7c;
+.grouped-by-floor [data-floor='L2']:first-child::before,
+.grouped-by-floor :not([data-floor='L2']) + [data-floor='L2']::before {
+	content: 'Level 2 — L2';
 }
 
-.grouped-by-category [data-category='4']:first-child::before,
-.grouped-by-category :not([data-category='4']) + [data-category='4']::before {
-	content: 'Relax & Recharge';
-	color: #8d65e0;
+.grouped-by-floor [data-floor='L3']:first-child::before,
+.grouped-by-floor :not([data-floor='L3']) + [data-floor='L3']::before {
+	content: 'Level 3 — L3';
+}
+
+.grouped-by-floor [data-floor='L4']:first-child::before,
+.grouped-by-floor :not([data-floor='L4']) + [data-floor='L4']::before {
+	content: 'Level 4 — L4';
+}
+
+.grouped-by-floor [data-floor='L5']:first-child::before,
+.grouped-by-floor :not([data-floor='L5']) + [data-floor='L5']::before {
+	content: 'Level 5 — L5';
+}
+
+.grouped-by-floor [data-floor='L6']:first-child::before,
+.grouped-by-floor :not([data-floor='L6']) + [data-floor='L6']::before {
+	content: 'Level 6 — L6';
+}
+
+.grouped-by-floor [data-floor='L7']:first-child::before,
+.grouped-by-floor :not([data-floor='L7']) + [data-floor='L7']::before {
+	content: 'Level 7 — L7';
+}
+
+.grouped-by-floor [data-floor='L8']:first-child::before,
+.grouped-by-floor :not([data-floor='L8']) + [data-floor='L8']::before {
+	content: 'Level 8 — L8';
+}
+
+.grouped-by-floor [data-floor='L9']:first-child::before,
+.grouped-by-floor :not([data-floor='L9']) + [data-floor='L9']::before {
+	content: 'Level 9 — L9';
 }
 
 .list__item::after {
@@ -1168,6 +1218,15 @@ body.sidebar-hidden .content.content--open {
 	min-width: 0;
 	padding: 0.5em 0.5em 0.5em 0;
 	-webkit-tap-highlight-color: transparent;
+}
+
+.list__item > a.list__link {
+	color: #515158;
+}
+
+.list__item > span.list__link {
+	color: #aaa;
+	cursor: default;
 }
 
 .list__item--active .list__link,

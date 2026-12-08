@@ -32,8 +32,35 @@ Status: baseline port done, real data in, **Level G fully usable + mobile polish
 | M9o | True center pivot (Option A: `perspective-origin 50% 50%` + `left 50%`, footprint preserved) | FIXED + owner-verified (Checkpoint 16), `?v=66` |
 | M9p | Indoor3D single renderer B (floor texture + Dept extrude + projected pins + shared camera, `MAINTENANCE.md`, `indoor3d` flag) | PARKED 2026-12-07 — 3D postponed, `?extrusion=indoor3d` explicit only (floor tap not working, `v97`), keep `fake` as default; WIP (Checkpoint 18) |
 | M10 | Google Sheet sync, search/mobile/a11y improvements, housekeeping | TODO — after M7 flat |
-| M10b | Multi-floor places (lift / staircase / escalator) spanning floors | DESIGNING 2026-12-07 — best practice: one logical place, one instance per floor linked by `group` (e.g. `lift-a`), SVG layers `LIFT_A`/`STAIR_A` (not `_N.`), grey landmark style; A) landmark only vs B) linked select + floor pills — pending design |
+| M10b | Facility markers: linked lifts/escalators + floor-local toilets | DESIGN APPROVED 2026-12-08 — lifts/escalators use linked selection + served-floor pills; toilets are independent per-floor markers. Illustrator contract and implementation sequence below. |
+| M10c | Sidebar grouped by floor instead of inherited Codrops categories | DONE in `v108` — floor headings G/L1–L9; A–Z toggle retained; clickable G/L1 entries dark, unwired L2–L9 entries muted |
+| M10d | Desktop map gestures: left-drag pan, right-drag orbit | Implemented in `v110`; right-drag reuses the former left-drag RZ/tilt orbit math; touch orbit/pinch behavior retained |
 | M11 | Commit / push | Only on owner's go |
+
+## M10b — Facility markers (design approved 2026-12-08)
+
+### Behavior
+
+- **Lift / Escalator:** one logical group with one marker instance on every floor the physical unit serves. In a floor view, tapping an instance opens its facility sheet and highlights the group, but stays on the current floor. The sheet shows only served-floor pills; tapping a pill switches floors and keeps that group selected. In the all-levels overview, selecting any instance highlights all available instances in the group. Escalator endpoints/direction come from the owner's inventory; do not assume every escalator spans the whole building.
+- **Toilet:** custom all-gender/both-gender, men's, and women's icons. Each is independent to its floor; tapping highlights that marker only, with no cross-floor linking or floor pills.
+- Facilities use their own selected styling, distinct from department yellow. Department pins/highlights, search/list, and deep links must remain unchanged.
+
+### Illustrator / SVG contract
+
+- Keep `_1.`…`_13.` department groups inside `department space`; facilities are outside it in a top-level `facilities` group.
+- Child group IDs: `LIFT_A`, `ESCALATOR_A` (repeat the logical name across floor exports for the same physical unit); `TOILET_ALL_01`, `TOILET_M_01`, `TOILET_F_01` (numbered independently per floor).
+- Place each vector icon at its actual position in that floor's SVG geometry. Derive its marker anchor from the SVG group bounds; do not hand-enter HTML pin coordinates.
+- Reused source child IDs are allowed across separate floor exports, but final inlined DOM IDs must be floor-prefixed (e.g. `G-LIFT_A`, `L1-LIFT_A`) and use a separate shared group key. Never leave duplicate DOM IDs.
+- Preserve per-floor unique masks (`mask-G`, `mask-L1`, etc.) and keep facility groups out of department highlighting.
+
+### Next steps / dependencies
+
+1. Owner supplies custom SVG/AI icons and an inventory listing each facility's floor instances, served floors, and escalator direction/endpoints.
+2. Verify exports preserve `facilities` and child groups; prototype with available G/L1 SVGs before scaling out.
+3. Implement a separate facility manifest/renderer, reusing current floor-switch behavior and preserving selected group across floor changes.
+4. Verify desktop + real Android Chrome: icon placement, group highlight, served-floor navigation, toilet independence, and no regression to departments or drag/tap behavior.
+
+Only G and L1 SVGs are currently available; L2–L9 markers wait for their floor artwork. Indoor3D is out of scope and remains parked.
 
 ## Layout (current)
 

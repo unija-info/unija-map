@@ -37,6 +37,12 @@ MapLibre 3D migration for `kgb/map/` — full detail in [`kgb/map/CHANGELOG.md`]
 - Rich details + subplaces (`html112→html113`, script v1.5.0→v1.5.1): styled `details` (breaks/bold/links/tel/mailto), `##` unit dropdowns, subplace search + `#slug/unit` links, `· N sub lokasi` badges — `details`-only, no extra columns
 - Multi-photo gallery (`html114→html116`): filename-auto (`<NUMBER>-2/-3/-4`, max 3 extras) swipe gallery in info card, dots + `1/N` counter + `‹` `›` arrows, single-photo cards unchanged
 - Details images + lightbox (`html117→html119`): `![caption](file)` embeds photos in details (folder-auto), 2+ consecutive become a mini-carousel, tap for fullscreen viewer — cover photo taps enlarge too, viewer swipes + pinch-zooms
+- Experimental SASMEC @IIUM indoor map (`exp/sasmec/`, beta/unmerged): `v107` adjusts the left-drag rotation direction; details in `exp/sasmec/DEV_NOTES.md` Checkpoint 22.
+- SASMEC `v108`: sidebar now groups locations under Ground Floor / Level 1–9 headings instead of inherited demo categories; A–Z toggle remains available.
+- SASMEC sidebar: L1 location names are now clickable and open their floor/location sheets; L2–L9 remain non-clickable until their map details are wired.
+- SASMEC sidebar contrast: clickable floor names are dark; unwired L2–L9 names are muted.
+- SASMEC `v109`: desktop left-drag pans the map and right-drag orbits it; pointer capture keeps an active drag continuous outside the map.
+- SASMEC `v110`: right-drag now uses the original free-spin/tilt orbit mapping instead of the alternate yaw axis.
 
 ---
 

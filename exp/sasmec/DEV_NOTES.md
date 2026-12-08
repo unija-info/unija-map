@@ -2,6 +2,60 @@
 
 Experiment: indoor 3D map for SASMEC @IIUM. Branch `beta`. Plan lives in `PLAN.md`; this file is the session log.
 
+## Checkpoint 24 — 2026-12-08 (floor list wired + desktop drag remapped, `v108`–`v110`)
+
+**Headspace:** Fast, direct interaction-tuning session. The owner compared the map to familiar map gestures and corrected the orbit when the first right-drag implementation exposed the underside. Next-you: when changing an input gesture, preserve the exact transform behavior they already approved; “orbit” is not permission to change axes. Also, when a small, obvious broken affordance is diagnosed during an active fix flow, don't stop at explaining it and make the owner ask why it wasn't wired.
+
+**What shipped (local, uncommitted):**
+- `v108`: sidebar groups by Ground Floor G, then L1–L9; A–Z remains. L1 list entries are anchors wired to their existing location sheets. Clickable G/L1 labels are dark; unwired L2–L9 labels are muted. L2–L9 stay non-clickable until their floor maps/details are wired.
+- `v109`: desktop left-drag pans; right-drag orbits. Pointer capture starts after movement so dragging can continue outside `.main`; `pointerleave` no longer ends a held gesture. Touch behavior is unchanged.
+- `v110`: corrected right-drag to use the **same old left-drag orbit math**: `pendingRZ = baseRZ - dx * 0.30` and `pendingRX = clamp(baseRX - dy * 0.30, 10, 85)`. It no longer uses the alternate `RY` yaw branch that showed the map from underneath.
+- Local server returned HTTP 200. Browser simulation: left-drag +80/+30 → pan +80/+30; drag continued after `pointerleave`, the synthetic drag-click was blocked, and a following floor tap still selected. Right-drag −100/+20 → `rz -45°→-15°`, `rx 70°→64°`, `ry` stayed 0; context menu was suppressed. Synthetic one-finger orbit and pinch pan/zoom remained active. Browser console had no errors.
+- No Vercel deployment ID; nothing committed or pushed. Branch `beta` still points at `fd9498a` (`v107`). `node --check` was attempted but Node.js is not installed here; browser parsing/runtime checks passed.
+
+**Bugs + lessons:**
+28. Sidebar showed inherited “Nourish & Refresh” category headers and no useful floor grouping. Cause: Codrops category CSS remained while SASMEC data has generic/null categories. Replaced with floor headings and level ordering. Lesson: don't reuse demo category metadata as the SASMEC directory structure.
+29. L1 location names did nothing. Cause: their rows were `<span>` elements while the click-handler collection only selects `<a class="list__link">`. Converted the 13 wired L1 rows to anchors. Lesson: when a floor gains pins/sheets, wire its list markup too; verify the event selector matches the actual elements.
+30. Clickable G/L1 names looked grey while non-clickable L2–L9 looked dark. Cause: global anchor color versus inherited body text on spans. Styled by interaction role instead of relying on the global tag default.
+31. Right-drag showed the map from the wrong angle/underneath. Cause: the first remap sent right-drag to an alternate `RY` yaw path instead of moving the old left-drag behavior. Restored the original `RZ` free-spin + `RX` tilt math on right-drag. Lesson: for a button remap, change the input mapping—not the approved transform equations; verify the `rz/rx/ry` triple.
+32. A held drag could stop at the edge of `.main`. Cause: `pointerleave` ended the gesture and the pointer wasn't captured. Capture after the 2px drag threshold and finish on `pointerup`/`pointercancel`.
+
+**Open threads (owner):**
+- Verify `v110` on a real desktop: left-drag pans, right-button hold + drag gives the familiar old orbit, context menu stays suppressed, and tap/click still works after a drag. Browser simulation is not real-device proof.
+- Hard-refresh the new asset URLs after these uncommitted changes are made available; current code is not deployed.
+- Real Android touch verification remains pending; pinch/one-finger tests in this session were synthetic.
+- SASMEC pivot decision, missing L2–L9 SVGs/facility inventory, and parked Indoor3D floor-tap remain open as recorded below.
+- Notion TODO mirror unavailable (no MCP resources); the active SASMEC plan has no checkbox items to mirror.
+
+## Checkpoint 23 — 2026-12-08 (facility marker behavior approved; next feature scoped)
+
+**Headspace:** The owner chose linked Lift/Escalator interactions after discussing what happens when an icon is tapped, then asked to include Toilets in the next plan. Capture the agreed interaction as project history and an actionable roadmap; don't implement markers until their custom artwork and floor inventory arrive.
+
+**Decision recorded:** `exp/sasmec/PLAN.md` M10b is now approved for linked Lift/Escalator groups with sheets, served-floor pills, and group highlighting in overview. Toilet icons (all-gender/both-gender, men's, women's) are independent per floor. Illustrator contract uses a `facilities` group outside `department space`, no `_N.` IDs, and floor-prefixed DOM IDs on inline. Full working plan: `C:\Users\PC CUSTOM\.opencode\plan\sasmec-facility-icons-plan.md`.
+
+**Next inputs / open threads (owner):**
+- Supply the custom SVG/AI icons and an inventory of floor instances, lift/escalator served floors, and escalator endpoints/direction.
+- G and L1 SVGs are present; L2–L9 SVGs are still needed before those levels can receive markers.
+- Implement/test after assets arrive; keep Indoor3D parked and protect department pins/highlights.
+
+## Checkpoint 22 — 2026-12-08 (left-drag rotation direction clarified and pushed, `v107`)
+
+**Headspace:** The owner was clear about the outcome: holding and dragging left must make the map itself turn left, on both touch and desktop. I first explained the angle/camera distinction and briefly tested the wrong sign, then reverted it; after the owner clarified they wanted the observed wrong turn fixed, I changed the sign and pushed. Next-you: honor the visible behavior they describe; don't argue from the angle sign alone. Their real-device check outranks our synthetic state measurement.
+
+**What shipped (pushed `beta`):**
+- `fd9498a` `v107`: changed horizontal free-spin mapping to `pendingRZ = baseRZ - dx * 0.30`; cache-busted `main.js` and `debug.js`.
+- Local browser loaded `main.js?v=107`; a synthetic 100px left drag changed `rz` from `-45deg` to `-15deg`. This verifies the handler and asset, **not** the perceived direction on a real phone/PC. No Vercel deployment ID captured.
+- Branch is `beta`, pushed to `origin/beta`; clean at `fd9498a` before this note.
+
+**Bugs + lessons:**
+27. Left-drag rotation was perceived to turn the map right on both mobile and PC. Cause was the horizontal drag-to-`rz` sign not matching the owner's expected visible motion. Changed from `baseRZ + dx * 0.30` to `baseRZ - dx * 0.30`. Lesson: do not infer perceived direction from angle math alone; verify the exact gesture against the map on the owner's real devices.
+
+**Open threads (owner):**
+- Hard-refresh `v107` on real Android Chrome and PC; confirm a held leftward drag visibly turns the map left and that click/tap after dragging still works.
+- Pivot/spin walk from Checkpoint 21 remains open (stack depth offset `translateZ(-15vmin)`).
+- L2–L9 SVGs still waiting; Indoor3D floor-tap remains parked (`v97`).
+- Notion TODO mirror could not be queried in this session (no MCP resources/tools available); active checklist sweep found no checkboxes in `exp/sasmec/PLAN.md`.
+
 ## Checkpoint 21 — 2026-12-08 (flat L1 done + drag/pan/pivot investigation — parked at `v106`, pivot still open)
 
 **Headspace:** Long, screenshot-driven session. Owner tests on desktop with real drags and asks "why" before "fix it". Each report was a real bug, but several were my own debug tools lying (bbox centers, window-vs-main center). Next-you: measure with `getBoundingClientRect` on the real art (`svg`, `g[id^="_N."]`), never on the level box, and never trust a marker until it matches what the owner sees.
