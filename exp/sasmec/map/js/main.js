@@ -841,7 +841,8 @@
 			} else {
 				// M9i: free spin — rz unclamped so the floor can turn full 360.
 				// Tilt stays fenced (rx 10..85) so the plate never goes flat/edge-on.
-				pendingRZ = baseRZ + dx * 0.30;
+				// Leftward drag should turn the visible map left on screen.
+				pendingRZ = baseRZ - dx * 0.30;
 				pendingRX = clamp(baseRX - dy * 0.30, 10, 85);
 			}
 			scheduleApply();
