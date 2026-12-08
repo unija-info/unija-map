@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>SASMEC 3D Prototype (isolated)</title>
+<link rel="stylesheet" href="style.css" />
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+  <div id="status">Loading floor SVG…</div>
+  <div class="main">
+    <div class="level level--1"></div>
+    <canvas id="c3d"></canvas>
+    <div id="pins"></div>
+  </div>
+  <div class="legend">
+    <b>3D prototype</b> — isolated, single floor (G).<br/>
+    Left-drag: pan · Right-drag: orbit · Wheel: zoom · Tap dept: highlight.
+  </div>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

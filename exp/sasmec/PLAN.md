@@ -30,12 +30,13 @@ Status: baseline port done, real data in, **Level G fully usable + mobile polish
 | M9m | 22 walls, self-computing spacing | Live-verified here, phone check pending (Checkpoint 15), `?v=64` |
 | M9n | `?extrusion=fake\|flat\|real` test switch (`real`→fake fallback + warn, debugpage block, URL>stored) | Live-verified here, phone check pending (Checkpoint 15), `?v=65` |
 | M9o | True center pivot (Option A: `perspective-origin 50% 50%` + `left 50%`, footprint preserved) | FIXED + owner-verified (Checkpoint 16), `?v=66` |
-| M9p | Indoor3D single renderer B (floor texture + Dept extrude + projected pins + shared camera, `MAINTENANCE.md`, `indoor3d` flag) | PARKED 2026-12-07 — 3D postponed, `?extrusion=indoor3d` explicit only (floor tap not working, `v97`), keep `fake` as default; WIP (Checkpoint 18) |
+| M9p | Indoor3D single renderer B (floor texture + Dept extrude + projected pins + shared camera, `MAINTENANCE.md`, `indoor3d` flag) | PARKED 2026-12-07 — 3D postponed, `?extrusion=indoor3d` explicit only (floor tap not working, `v97`), keep `fake` as default; WIP (Checkpoint 18). 2026-12-08 prototype (`exp/sasmec-3d-proto/`) traced the failure to two bugs: (a) selector `cls-7` vs actual `cls-6` department fills → 0 meshes; (b) camera looked at screen center while floor sat at world origin → off-center pivot, plus lift baked into the rotation pivot. Both are cheap, surgical fixes if reviving. |
 | M10 | Google Sheet sync, search/mobile/a11y improvements, housekeeping | TODO — after M7 flat |
 | M10b | Facility markers: linked lifts/escalators + floor-local toilets | DESIGN APPROVED 2026-12-08 — lifts/escalators use linked selection + served-floor pills; toilets are independent per-floor markers. Illustrator contract and implementation sequence below. |
 | M10c | Sidebar grouped by floor instead of inherited Codrops categories | DONE in `v108` — floor headings G/L1–L9; A–Z toggle retained; clickable G/L1 entries dark, unwired L2–L9 entries muted |
 | M10d | Desktop map gestures: left-drag pan, right-drag orbit | Implemented in `v110`; right-drag reuses the former left-drag RZ/tilt orbit math; touch orbit/pinch behavior retained |
 | M11 | Commit / push | Only on owner's go |
+| M9q | Isolated WebGL 3D prototype (`exp/sasmec-3d-proto/`) | PARKED 2026-12-08 — proves the pipeline (13 depts, centered pivot, v110 gestures, projected pins). Not merged; main code untouched. See DEV_NOTES Checkpoint 25. |
 
 ## M10b — Facility markers (design approved 2026-12-08)
 
@@ -58,6 +59,21 @@ Status: baseline port done, real data in, **Level G fully usable + mobile polish
 1. Owner supplies custom SVG/AI icons and an inventory listing each facility's floor instances, served floors, and escalator direction/endpoints.
 2. Verify exports preserve `facilities` and child groups; prototype with available G/L1 SVGs before scaling out.
 3. Implement a separate facility manifest/renderer, reusing current floor-switch behavior and preserving selected group across floor changes.
+
+## Reference — Mappedin (commercial indoor mapping SDK)
+
+Captured 2026-12-08 from https://www.mappedin.com/demos/#/ and their docs/blog. Kept as a design reference; not adopted. Our stack (SVG floor plates + CSS 3D transforms + HTML markers) is the lightweight end of this spectrum.
+
+- **Data format — MVF (Mappedin Venue Format):** GeoJSON-based bundle, one file per floor (geometry, floors, manifest, locations, nodes, styles). Geometry is deliberately minimal; locations/routing/styling reference it by ID. Lat/long for all geometry, so indoor aligns with outdoor.
+- **Authoring pipeline:** authored once in Mappedin Editor/CMS → published as MVF → streamed to every SDK (web + mobile) without app-store releases.
+- **Rendering engine:** WebGL on web (custom engine, not a generic map lib); Metal on iOS, native on Android. Game-engine techniques: ECS architecture, instancing, batching, stencil masks, single-buffer multi-pass rendering, adaptive quality (30+ FPS on low-end). Outdoor context delegated to MapLibre; data viz overlays via Deck.gl.
+- **Core capabilities:** multi-floor stacked views, floor switching, 3D extruded spaces, placable GLTF/GLB models, labels with real-time collision engine, multi-floor turn-by-turn wayfinding, Blue Dot (consumes an external positioning feed — they don't provide positioning), offline maps on native.
+- **Developer surface:** SDKs (JS, React, iOS, Android, React Native) sharing one MVF contract. MapView exposes Camera/Markers/Labels/Paths/Models/Style/Navigation + event system. `show3dMap(container, mapData)` renders in a few lines.
+- **Takeaways for SASMEC (borrow, don't adopt):**
+  - "One file per floor" data split matches our per-floor SVG approach — keep it.
+  - Labels with collision + instanced markers pay off once pin counts grow (we hit ~110 pins; A13/A14 drift bugs are exactly what a real renderer avoids).
+  - Consuming external positioning (Blue Dot model) fits our GPS/wayfinding thread.
+  - Mappedin is a paid SaaS with its own editor/data format — not a drop-in for our SVG floor plans.
 4. Verify desktop + real Android Chrome: icon placement, group highlight, served-floor navigation, toilet independence, and no regression to departments or drag/tap behavior.
 
 Only G and L1 SVGs are currently available; L2–L9 markers wait for their floor artwork. Indoor3D is out of scope and remains parked.

@@ -2,6 +2,29 @@
 
 Experiment: indoor 3D map for SASMEC @IIUM. Branch `beta`. Plan lives in `PLAN.md`; this file is the session log.
 
+## Checkpoint 25 — 2026-12-08 (isolated WebGL 3D prototype, `exp/sasmec-3d-proto/`, parked)
+
+**Headspace:** After the Mappedin research, the owner asked "what if we implement that?" — i.e., move the SASMEC map to a real WebGL renderer. Rather than rewrite main code, we built a throwaway prototype in a sibling folder to find out whether the approach is viable and where the parked Indoor3D (M9p) actually broke. The answer: it's viable, and Indoor3D was broken in two specific, fixable ways. Prototype is parked (not merged); main code untouched.
+
+**What the prototype proved (`exp/sasmec-3d-proto/`, 3 files, Three.js 0.160.0 via import map, no build step):**
+- Floor G renders as extruded departments: 13 meshes, 13 depts, 13 projected HTML pins.
+- Camera bridge reuses the v110 gesture feel: left-drag pan, right-drag orbit (RZ free spin + RX tilt), wheel zoom, context-menu suppression.
+- Pin tap highlights both pin and mesh; no console errors.
+- Served from repo root; fetches `../sasmec/map/img/floors/SVG/LG.svg` at runtime.
+
+**Two bugs found in the parked Indoor3D (`initIndoor3D`, `main.js`):**
+33. Department selector mismatch: indoor3d queries `path.cls-7, rect.cls-7, polygon.cls-7`, but G's department fills use `cls-6` (and `cls-1` for outlines). Result: zero extruded meshes, so Indoor3D never actually rendered departments — explaining the "floor tap not working" park. Fix: change `cls-7` → `cls-6` (4 sites: lines 426, 601, 1001, 1060).
+34. Off-center pivot: camera aimed at screen center `(W/2,H/2,0)` while floor geometry sat at world origin `(0,0)` → floor rendered at bottom-left and rotated around that point. Plus the lift (`translateZ(-15vmin)`) was baked into `outer.position` via `.applyEuler`, moving the pivot with it. Fix: camera looks at origin; separate `root` (pan, screen space) / `outer` (rotation pivot at floor center) / `content` (lift + scale + geometry); pan applied after rotation so it can't move the pivot. Matches CSS transform order `translate(pan) rotate(...) translateZ(...)`.
+
+**Decision:** prototype parked, not merged. Main code untouched. The two fixes above are cheap and could revive Indoor3D behind `?extrusion=indoor3d` if desired, but that's a separate call. The prototype stays as a reference implementation.
+
+**Still open (owner):**
+- Real-device verification of v108–v110 (left-drag pan, right-drag orbit, tap-after-drag) on Android Chrome + desktop.
+- Facility markers (M10b) blocked on custom icons + floor inventory.
+- L2–L9 floor SVGs (8 remaining).
+- Pivot-walk decision still pending.
+- Notion TODO mirror unavailable (no MCP resources).
+
 ## Checkpoint 24 — 2026-12-08 (floor list wired + desktop drag remapped, `v108`–`v110`)
 
 **Headspace:** Fast, direct interaction-tuning session. The owner compared the map to familiar map gestures and corrected the orbit when the first right-drag implementation exposed the underside. Next-you: when changing an input gesture, preserve the exact transform behavior they already approved; “orbit” is not permission to change axes. Also, when a small, obvious broken affordance is diagnosed during an active fix flow, don't stop at explaining it and make the owner ask why it wasn't wired.
