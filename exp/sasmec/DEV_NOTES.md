@@ -2,6 +2,22 @@
 
 Experiment: indoor 3D map for SASMEC @IIUM. Branch `beta`. Plan lives in `PLAN.md`; this file is the session log.
 
+## Checkpoint 27 — 2026-12-12 (Indoor3D single-floor + lighting, v112)
+
+**Headspace:** After reviving Indoor3D, the owner reported it still looked like "stacked fake 3D" and only LG had 3D. Root cause: stale `sasmec-extrusion=real`/`fake` localStorage forced CSS 3D mode; plus Indoor3D stacked all 10 floor planes (layer cake) with high ambient (0.9) flattening shading. Fixed: one-time migration drops legacy prefs; Indoor3D now renders a single floor at a time (no stacking); ambient 0.45 / directional 0.9 / depth 6vmin for real volume. Verified in-browser: single plane visible, 13 pins, no errors, floor switching updates the plane.
+
+**Changes (v112):**
+- `main.js`: one-time migration (`sasmec-migrated-v112`) removes legacy `real`/`fake`/`webgl` prefs.
+- `main.js`: `__updateI3dFloors` rewritten — single active floor only (no stacked layer cake); called on `showLevel` and `navigate` in indoor3d mode.
+- `main.js`: lighting ambient 0.9→0.45, directional 0.6→0.9; depthU 3.6→6.
+- `main.js`: initial plane visibility defaults to active floor (G when none selected).
+- `index.html` / `debug.js`: cache-bust + APP_VERSION v111 → v112.
+
+**Still open:**
+- Real-device visual check of the improved 3D look.
+- L1 (and L2–L9) department extrusion: L1 has `#deparment_space` but uses different group id naming (`UNKNOWN`, `_13._Klinik_Dietetik`) vs G's `^_(\d+)\.` — needs per-floor gid mapping + per-floor viewBox scaling. Deferred.
+- Facility markers (M10b), L2–L9 SVGs, pivot-walk decision.
+
 ## Checkpoint 26 — 2026-12-12 (Indoor3D revived: Three.js, flat default, user-toggleable)
 
 **Headspace:** Owner approved reviving Indoor3D after the real-device v108–v110 check passed. "Using Three.js yes; default flat SVG; user can toggle." We applied the two traced fixes plus made indoor3d a first-class persisted toggle option. Verified in-browser: default flat, toggle → indoor3d renders 13 meshes + 13 pins, no console errors, toggle persists to localStorage, toggle back to flat works.

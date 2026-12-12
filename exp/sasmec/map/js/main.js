@@ -202,6 +202,16 @@
 		return parsed;
 	}
 	function init() {
+		// one-time migration: drop legacy 'real'/'fake'/'webgl' extrusion prefs (v112)
+		try {
+			if (!window.localStorage.getItem('sasmec-migrated-v112')) {
+				var _le = window.localStorage.getItem('sasmec-extrusion');
+				if (_le === 'real' || _le === 'fake' || _le === 'webgl') {
+					window.localStorage.removeItem('sasmec-extrusion');
+				}
+				window.localStorage.setItem('sasmec-migrated-v112', '1');
+			}
+		} catch (e) {}
 		// init/bind events
 		initEvents();
 		initDragRotate();
@@ -318,7 +328,7 @@
 				// same units as the CSS stack: .levels is 96vmin wide, cap 3.6vmin, perspective 3500px
 				function vminPx() { return Math.min(window.innerWidth, window.innerHeight) / 100; }
 				function pxPerUnit() { return 96 * vminPx() / vbW; }
-				var depthU = 3.6 * vbW / 96;
+				var depthU = 6 * vbW / 96;
 				var renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
 				renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 				renderer.setClearColor(0x000000, 0);
@@ -335,8 +345,8 @@
 				outer.add(content);
 				root.add(outer);
 				scene.add(root);
-				scene.add(new THREE.AmbientLight(0xffffff, 0.9));
-				var sun = new THREE.DirectionalLight(0xffffff, 0.6);
+				scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+				var sun = new THREE.DirectionalLight(0xffffff, 0.9);
 				sun.position.set(300, -400, 900);
 				scene.add(sun);
 
@@ -391,10 +401,10 @@
 						pl.userData.baseOpacity = opacity;
 						// top edge aligned with the G plate (same as the CSS levels: top-left aligned, 96vmin wide)
 						pl.position.set(0, vbH / 2 - ph / 2, zU);
-						// respect current selection at creation time (deep link may already have a floor)
+						// single-floor (v112): only G (level 1) visible initially; __updateI3dFloors refines on toggle
 						try {
-							var _showAllInit = !(isExpanded && selectedLevel);
-							pl.visible = _showAllInit ? true : (lvl === selectedLevel);
+							var _activeInit = (isExpanded && selectedLevel) ? selectedLevel : 1;
+							pl.visible = (lvl === _activeInit);
 						} catch (e) {}
 						content.add(pl);
 						floorPlanes.push(pl);
@@ -407,14 +417,13 @@
 					if (tsvg) addFloorPlane(tsvg, (lv - 1) * 5 * vbW / 96, false, 0.35, lv);
 				}
 				window.__i3dFloors = floorPlanes;
+				// single-floor rendering (v112): only the active floor's plane shows — no stacked "layer cake"
 				window.__updateI3dFloors = function() {
-					var showAll = !(isExpanded && selectedLevel);
+					var activeLvl = (isExpanded && selectedLevel) ? selectedLevel : 1; // 1 = G (default floor with departments)
 					floorPlanes.forEach(function(pl) {
-						var lvl = pl.userData.lvl;
-						if (showAll) { pl.visible = true; pl.material.opacity = pl.userData.baseOpacity; }
-						else { pl.visible = (lvl === selectedLevel); }
+						pl.visible = (pl.userData.lvl === activeLvl);
 					});
-					meshes.forEach(function(m) { m.visible = !showAll && m.userData.gid && FLOOR_TO_LEVEL[floorOfSasmecId(m.userData.gid)] === selectedLevel; });
+					meshes.forEach(function(m) { m.visible = m.userData.gid && FLOOR_TO_LEVEL[floorOfSasmecId(m.userData.gid)] === activeLvl; });
 				};
 
 				// depts: one extruded mesh per shape; caps = group 0 (top), sides = group 1
@@ -449,6 +458,7 @@
 					if (!anchors[g]) anchors[g] = new THREE.Box3();
 					anchors[g].union(m.geometry.boundingBox);
 				});
+
 
 				// pins: same G pins as the CSS stack, but HTML buttons placed by projection
 				var srcPins = document.querySelectorAll('.level--1 .pin[data-space]');
@@ -1331,6 +1341,7 @@
 			isExpanded = true;
 			try { showPins(); } catch (e) {}
 			try { updateI3dPins(); } catch (e3) {}
+			try { if (window.__updateI3dFloors) window.__updateI3dFloors(); } catch (e4) {}
 		} else {
 			onEndTransition(levelEl, function() {
 				classie.add(mallLevelsEl, 'levels--open');
@@ -1500,6 +1511,9 @@
 		showLevelSpaces();
 
 		try { updateSasmecURL({ floor: LEVEL_TO_FLOOR[selectedLevel] || null, id: null }); } catch (e) {}
+
+		// indoor3d: swap the single rendered floor plane
+		try { if (window.__updateI3dFloors && document.body.classList.contains('indoor3d-depts')) window.__updateI3dFloors(); } catch (e) {}
 
 		// hide the previous level´s pins
 		removePins(currentLevel);
