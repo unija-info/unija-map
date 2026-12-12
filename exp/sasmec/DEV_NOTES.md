@@ -2,6 +2,14 @@
 
 Experiment: indoor 3D map for SASMEC @IIUM. Branch `beta`. Plan lives in `PLAN.md`; this file is the session log.
 
+## Checkpoint 32 — 2026-12-12 (L5-L9 side menu not wired)
+
+**Headspace:** After fixing pins and 3D, side menu for L5-L9 still did nothing. Clicking `L5-01` etc. didn’t highlight the marker or show the level. The list items for L5-L9 used `<span class="list__link">` while G/L1 used `<a href="#" class="list__link">`. The JS wiring `spaces.forEach` looks for `'.list__item > a.list__link'`, so the `span` items never got a click handler. Classic copy-paste from a non-interactive template.
+
+**Fix:** Changed all 13 `L5-L9` list items from `<span>` to `<a href="#">` (13 replacements). Verified: `?floor=L5` now shows 2 clickable items, click on `L5-01` adds `list__item--active` and highlights the pin.
+
+**Lesson:** Keep `list__item` markup consistent (`<a>` for all floors) — the JS selector is strict. If a floor’s list is generated from a different source (manual vs Sheet), ensure it uses the same tag.
+
 ## Checkpoint 31 — 2026-12-12 (Invisible border for L5-L9 floor sizing)
 
 **Headspace:** L5-L9 appeared bigger than intended — their viewBox was `539×344` tight-cropped, scaled up to `963` width to match G, so the building filled the same 96vmin as G instead of appearing slightly smaller. User suggested adding an invisible border so all floors align and are sized properly.
