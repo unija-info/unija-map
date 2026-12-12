@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg id="Layer_2" data-name="Layer 2" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 943.14 1168.43">
+<svg id="Layer_2" data-name="Layer 2" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 943.53 1168.43">
   <defs>
     <style>
       .cls-1 {
@@ -55,8 +55,10 @@
       <g id="PLAN_STACKED" data-name="PLAN STACKED">
         <g id="PLAN_1">
           <g>
-            <g id="SVG_CENTER">
-              <circle class="cls-6" cx="472.46" cy="600.76" r="4.04"/>
+            <g id="invisible_border">
+              <g id="SVG_CENTER">
+                <circle class="cls-6" cx="472.92" cy="584.21" r="4.04"/>
+              </g>
             </g>
             <g id="overlay">
               <g>
