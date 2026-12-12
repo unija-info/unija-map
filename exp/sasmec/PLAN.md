@@ -78,6 +78,15 @@ Captured 2026-12-08 from https://www.mappedin.com/demos/#/ and their docs/blog. 
 
 Only G and L1 SVGs are currently available; L2–L9 markers wait for their floor artwork. Indoor3D is out of scope and remains parked.
 
+## References — indoor-map templates and engines
+
+Captured 2026-12-12 for comparison; these are references, not adoption decisions.
+
+- **Codrops Interactive 3D Mall Map** — [article](https://tympanus.net/codrops/2016/04/13/interactive-3d-mall-map/), [live demo](https://tympanus.net/Development/Interactive3DMallMap/), [source](https://github.com/codrops/Interactive3DMallMap). Closest visual match and the original SASMEC template. Its 3D effect is CSS transforms + inline SVG, not Three.js.
+- **Accessible-InfoPoint 2.5D Indoor Maps** — [source](https://github.com/Accessible-InfoPoint/2.5D-Indoor-Maps). Open-source MapLibre + Three.js multi-floor application, but not a drop-in UI template. No public live interactive demo was found; README describes local run with Node.js (`npm ci`, `npm run dev`). [FOSSGIS 2025 presentation](https://media.ccc.de/v/fossgis2025-65368-2-5d-indoor-karten-auf-basis-von-openstreetmap-daten).
+- **FremdMaps** — [source](https://github.com/mananlalwani/FremdMaps), [live app](https://maps.mananlalwani.com/). Offline-first, searchable multi-floor map with A* routing; mostly 2D and a different design.
+- **map-gl-indoor** — [source](https://github.com/map-gl-indoor/map-gl-indoor), [demo](https://map-gl-indoor.github.io/). Mapbox GL / MapLibre floor-control plugin for level-tagged GeoJSON; it supplies indoor-floor behavior, not a complete interface template.
+
 ## Layout (current)
 
 - `ref/` — frozen full snapshot of the live site (renders on its own). `ref/data/spaces.json` is the 73-entry reference. Never edit.

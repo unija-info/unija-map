@@ -2,6 +2,42 @@
 
 Experiment: indoor 3D map for SASMEC @IIUM. Branch `beta`. Plan lives in `PLAN.md`; this file is the session log.
 
+## Checkpoint 37 — 2026-12-12 (Situm comparison + pause)
+
+**Headspace:** The session moved from fixing the floor directory to comparing the current SASMEC viewer with Situm. Keep the scope distinction clear next time: a visual/static map viewer is an incremental extension of the current SVG + Three.js work; routing needs a connected path graph and floor transitions; live blue-dot navigation is a separate positioning/infrastructure integration. No decision to start a Situm-style rebuild was made.
+
+**Uncommitted work in this window:** Clickable floor headings with same-floor click no-op (v115-v116); 13 detail-panel records for L5-L9 using known names and IDs, with honest “more info unavailable” placeholders; root changelog and PLAN references updated. Browser-verified floor selection, current-floor repeat click, and sidebar/map-pin opening matching L5 details; no console errors. No deploy/commit/push. `node --check` unavailable (Node not installed).
+
+**Hover reminder / rollback:** The user asked for the Codrops-like floor hover highlight. I identified that legacy CSS targets `.map__outline` while current exports use `#level_footprint_outline`, briefly implemented a brightness filter, then rolled that change back at the user's request. Do not re-add without approval; remember it as a future task.
+
+**Owner reminder:** `SVG_CENTER` still appears as a visible dot on L5-L9; make it visually invisible in the next export while preserving the alignment marker/coordinates.
+
+**Open:** Add real L5-L9 descriptions; revisit floor hover highlight; hide the center dot; L2-L4 SVG/dept geometry, `seminar_room_` extrusion, facility markers, pivot-walk decision, real-device verification. Situm-like routing/live positioning remain a discussion only.
+
+## Checkpoint 35 — 2026-12-12 (Clickable floor headings + L5-L9 details)
+
+**Headspace:** A couple of usability gaps surfaced right after the map/pin pass: the floor labels looked clickable but weren't; then same-floor clicks visibly reset/re-entered; and L5-L9 list/pins had names but no detail records. Fixed in one uncommitted batch. Keep the existing floor interaction feel: same-floor heading click is now intentionally a no-op.
+
+**What changed:** Added keyboard-accessible floor-heading buttons (v115) and the same-floor no-op (v116). Added 13 matching `content__item` detail panels for L5-L9, using their known sidebar names and floor/ID; descriptions truthfully say more information is not available yet (no location descriptions were supplied). Updated root `CHANGELOG.md`.
+
+**Verification:** In-browser, headings for all 10 levels render; L5 header selects level 6 and URL; Indoor3D L9 header shows only floor 10; clicking G twice leaves the selected/open state unchanged. A–Z hides floor buttons. All 13 L5-L9 content IDs exist; sidebar L5-01 and map pin L5-02 both open the correct panels. No console errors. `node --check` unavailable (Node not installed). No deploy; changes remain uncommitted/unstaged.
+
+**Reminders for owner:** The `SVG_CENTER` dot is still visible on L5-L9; make it invisible in the next Illustrator export while preserving its center coordinates/ID. The Codrops-style floor-map hover highlight was requested but rolled back for now; revisit later. New SVGs use `#level_footprint_outline`, while the legacy CSS rule targets `.map__outline`.
+
+**Still open:** Supply real L5-L9 descriptions (replace placeholder copy); hide the `SVG_CENTER` dot in the floor art; reimplement floor-map hover highlight later; L2-L4 SVG/dept geometry, `seminar_room_` extrusion, facility markers, pivot-walk decision, real-device visual check.
+
+## Checkpoint 34 — 2026-12-12 (L5-L9 location panels)
+
+**Change:** Added matching `.content__item` records for all 13 L5-L9 IDs using their existing sidebar names and floor/ID labels. Since no descriptions were provided, each panel says “Maklumat lanjut untuk lokasi ini belum disediakan.” This avoids inventing location details while wiring both menu and map pins to the existing detail sheet.
+
+**Verification:** Confirmed all 13 IDs have content items. Clicking sidebar `L5-01` opens its panel; clicking map pin `L5-02` opens “Wad Kardiologi & Kardiotorasik”; no console errors.
+
+## Checkpoint 33 — 2026-12-12 (Clickable floor headings, v115-v116)
+
+**Change:** The sidebar's floor names were CSS-generated pseudo-element labels, not controls. Created accessible buttons on each floor group's first item; clicking one shows that floor map (like selecting the floor directly). If a different floor is open, it returns to all-levels and opens the requested floor; Indoor3D switches directly. Clicking the already-open floor is now a no-op (v116), instead of exiting/re-entering. A–Z mode hides the floor buttons with the grouped headings.
+
+**Verification:** In-browser, all 10 headings are present; clicking L5 selects level 6 and updates `?floor=L5`; Indoor3D clicking L9 leaves only floor 10 visible and updates `?floor=L9`; clicking G twice leaves `levels--selected-1 levels--open` unchanged; A–Z hides headings; no console errors. `node --check` unavailable here (Node not installed).
+
 ## Checkpoint 32 — 2026-12-12 (L5-L9 side menu not wired)
 
 **Headspace:** After fixing pins and 3D, side menu for L5-L9 still did nothing. Clicking `L5-01` etc. didn’t highlight the marker or show the level. The list items for L5-L9 used `<span class="list__link">` while G/L1 used `<a href="#" class="list__link">`. The JS wiring `spaces.forEach` looks for `'.list__item > a.list__link'`, so the `span` items never got a click handler. Classic copy-paste from a non-interactive template.

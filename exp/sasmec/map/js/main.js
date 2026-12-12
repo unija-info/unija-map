@@ -212,11 +212,30 @@
 				window.localStorage.setItem('sasmec-migrated-v112', '1');
 			}
 		} catch (e) {}
+		initFloorListHeaders();
 		// init/bind events
 		initEvents();
 		initDragRotate();
 		initFlatToggle();
 		handleSasmecDeepLink();
+	}
+	function initFloorListHeaders() {
+		var labels = { G: 'Ground Floor — G' };
+		for (var i = 1; i <= 9; i++) labels['L' + i] = 'Level ' + i + ' — L' + i;
+		var seen = {};
+		var items = spacesEl.querySelectorAll('.list__item[data-floor][data-level]');
+		for (var i = 0; i < items.length; i++) {
+			var floor = items[i].getAttribute('data-floor');
+			if (seen[floor] || !labels[floor]) continue;
+			seen[floor] = true;
+			var button = document.createElement('button');
+			button.type = 'button';
+			button.className = 'floor-jump';
+			button.setAttribute('data-floor-level', items[i].getAttribute('data-level'));
+			button.textContent = labels[floor];
+			button.setAttribute('aria-label', 'Show ' + labels[floor] + ' floor map');
+			items[i].insertBefore(button, items[i].firstChild);
+		}
 	}
 	function initFlatToggle() {
 		var mode = 'flat', explicit = false, requested = null;
@@ -1315,6 +1334,29 @@
 		});
 
 		// clicking on a listed space: open level - shows space
+		spacesEl.addEventListener('click', function(ev) {
+			var floorButton = ev.target.closest && ev.target.closest('.floor-jump');
+			if (!floorButton) return;
+			ev.preventDefault();
+			ev.stopPropagation();
+			var targetLevel = parseInt(floorButton.getAttribute('data-floor-level'), 10);
+			if (!targetLevel || targetLevel < 1 || targetLevel > mallLevelsTotal) return;
+			closeSearch();
+			if (isExpanded && targetLevel === selectedLevel) return;
+			if (!isExpanded) {
+				showLevel(targetLevel);
+				return;
+			}
+			if (document.body.classList.contains('indoor3d-depts')) {
+				showAllLevels();
+				showLevel(targetLevel);
+				return;
+			}
+			var currentLevelEl = mallLevels[selectedLevel - 1];
+			onEndTransition(currentLevelEl, function() { showLevel(targetLevel); }, 'transform');
+			showAllLevels();
+		});
+
 		spaces.forEach(function(space) {
 			var spaceItem = space.parentNode,
 				level = spaceItem.getAttribute('data-level'),
