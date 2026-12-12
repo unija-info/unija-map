@@ -2,6 +2,19 @@
 
 Experiment: indoor 3D map for SASMEC @IIUM. Branch `beta`. Plan lives in `PLAN.md`; this file is the session log.
 
+## Checkpoint 31 — 2026-12-12 (Invisible border for L5-L9 floor sizing)
+
+**Headspace:** L5-L9 appeared bigger than intended — their viewBox was `539×344` tight-cropped, scaled up to `963` width to match G, so the building filled the same 96vmin as G instead of appearing slightly smaller. User suggested adding an invisible border so all floors align and are sized properly.
+
+**Fix:** Added `invisible_border` (transparent rect `0 0 963 1168` with `SVG_CENTER` at `481,584`) to `LG`, `L1`, `L5-8`, `L9` SVGs. All floors now share the same `963×1168` viewBox with the building centered inside; L5-L9 buildings naturally appear smaller because they occupy less of the viewBox (border padding). Re-inlined all 7 levels (`level--1`, `2`, `6-10`), re-scoped styles per level (still needed for cls-6/cls-7 differences), and recomputed L5-L9 pin positions for the new centered viewBox (`56.32%/26.59%` etc. vs old `25%/24%`). Verified: `L5` pins at `404,211` (flat) and `333,252` (3D on top of blocks), no console errors.
+
+**Changes:**
+- `L1.svg`, `L5.svg`, `L9.svg`, `LG.svg`: added `invisible_border` + `SVG_CENTER`, viewBox now `~941-963×1168` for all.
+- `index.html`: re-inlined all levels, updated L5-L9 pin left/top for new centered coordinates, kept scoped styles.
+- `main.js`: no change needed (existing `fScale` handles the small 963 vs 941 differences, `pinZU` already fixes marker height).
+
+**Still open:** Content details for L5-L9, `seminar_room` not extruded, L2-L4 missing, facility markers, pivot-walk.
+
 ## Checkpoint 30 — 2026-12-12 (Pathway + L5-L9 markers fixes, v114)
 
 **Headspace:** After wiring L5-L9 pins, two visual bugs remained: pathway invisible on LG/L1 and markers for L5-L9 sitting below the floor texture instead of on top of extruded blocks. Both were data-layer mismatches, not geometry.
