@@ -507,7 +507,9 @@
 					btn.innerHTML = '<span class="pin__icon">' + (icon ? icon.innerHTML : '') + '</span>';
 					btn.addEventListener('click', i3dOpener(gidP));
 					pinsHost.appendChild(btn);
-					pinEls.push({ el: btn, gid: gidP, lvl: FLOOR_TO_LEVEL[floorOfSasmecId(gidP)] || 1, local: new THREE.Vector3((bx.min.x + bx.max.x) / 2, (bx.min.y + bx.max.y) / 2, bx.max.z) });
+					var pinLvl = FLOOR_TO_LEVEL[floorOfSasmecId(gidP)] || 1;
+					var pinZU = (pinLvl - 1) * 5 * vbW / 96;
+					pinEls.push({ el: btn, gid: gidP, lvl: pinLvl, local: new THREE.Vector3((bx.min.x + bx.max.x) / 2, (bx.min.y + bx.max.y) / 2, bx.max.z + pinZU) });
 				}
 				try { updateI3dPins(); } catch (eI) {}
 
