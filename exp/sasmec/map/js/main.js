@@ -209,7 +209,7 @@
 		handleSasmecDeepLink();
 	}
 	function initFlatToggle() {
-		var mode = 'fake', explicit = false, requested = null;
+		var mode = 'flat', explicit = false, requested = null;
 		try {
 			var q = new URLSearchParams(window.location.search);
 			var ex = (q.get('extrusion') || '').toLowerCase();
@@ -225,8 +225,8 @@
 			else {
 				try {
 					var se = window.localStorage.getItem('sasmec-extrusion');
-					// indoor3d prototype not stored as default — keep fake until stable
-					if (se === 'real' || se === 'fake' || se === 'webgl') { requested = 'stored-' + se; mode = se; }
+					// indoor3d is now a first-class persisted mode
+					if (se === 'real' || se === 'fake' || se === 'webgl' || se === 'indoor3d') { requested = 'stored-' + se; mode = se; }
 				} catch (e2) {}
 			}
 		} catch (e) {}
@@ -235,7 +235,7 @@
 		if (toggle3dCtrl) toggle3dCtrl.addEventListener('click', function() {
 			var cur = document.body.classList.contains('flat-depts') ? 'flat' : (document.body.classList.contains('real-depts') ? 'real' : (document.body.classList.contains('webgl-depts') ? 'webgl' : (document.body.classList.contains('indoor3d-depts') ? 'indoor3d' : 'fake')));
 			if (cur === 'flat') {
-				var last = 'fake';
+				var last = 'indoor3d';
 				try { var le = window.localStorage.getItem('sasmec-extrusion'); if (le === 'real' || le === 'fake' || le === 'webgl' || le === 'indoor3d') last = le; } catch (e) {}
 				if (window.__sasmecExtrusion && (window.__sasmecExtrusion.requested === 'real' || window.__sasmecExtrusion.requested === 'webgl' || window.__sasmecExtrusion.requested === 'indoor3d')) last = window.__sasmecExtrusion.requested;
 				try { var q2 = new URLSearchParams(window.location.search); var ex2 = (q2.get('extrusion')||'').toLowerCase(); if (ex2==='webgl') ex2='real'; if (ex2==='real'||ex2==='fake'||ex2==='webgl'||ex2==='indoor3d') last = ex2; } catch (e2) {}
@@ -277,8 +277,7 @@
 		if (persist === false) return;
 		try {
 			window.localStorage.setItem('sasmec-flat', mode === 'flat' ? '1' : '0');
-			if (mode === 'real' || mode === 'fake' || mode === 'webgl') window.localStorage.setItem('sasmec-extrusion', mode);
-			if (mode === 'indoor3d') { try { window.localStorage.removeItem('sasmec-extrusion'); } catch (e3) {} }
+			if (mode === 'real' || mode === 'fake' || mode === 'webgl' || mode === 'indoor3d') window.localStorage.setItem('sasmec-extrusion', mode);
 		} catch (e) {}
 		try { if (window.__sasmecExtrusion) window.__sasmecExtrusion.effective = mode; } catch (e2) {}
 	}
@@ -328,11 +327,14 @@
 				camera.position.set(0, 0, 3500);
 				camera.lookAt(0, 0, 0);
 				// CSS order: rotateX(rx) rotateZ(rz) rotateY(ry) translateZ(-15vmin) translate(pan) scale(s)
+				// root = screen-space pan wrapper; outer = rotation pivot at floor center; content = lift+scale+geometry
+				var root = new THREE.Group();
 				var outer = new THREE.Group();
 				outer.rotation.order = 'XZY';
 				var content = new THREE.Group();
 				outer.add(content);
-				scene.add(outer);
+				root.add(outer);
+				scene.add(root);
 				scene.add(new THREE.AmbientLight(0xffffff, 0.9));
 				var sun = new THREE.DirectionalLight(0xffffff, 0.6);
 				sun.position.set(300, -400, 900);
@@ -423,7 +425,7 @@
 					if (!mm) continue;
 					var n = parseInt(mm[1], 10);
 					var gid = 'G-' + (n < 10 ? '0' + n : n);
-					var shapes = deptGroups[gi].querySelectorAll('path.cls-7, rect.cls-7, polygon.cls-7');
+					var shapes = deptGroups[gi].querySelectorAll('path.cls-6, rect.cls-6, polygon.cls-6');
 					for (var si = 0; si < shapes.length; si++) {
 						var pts = shapePoints(shapes[si]);
 						if (pts.length < 3) continue;
@@ -473,10 +475,12 @@
 				function applyView() {
 					var D = Math.PI / 180;
 					// CSS is y-down, Three is y-up: X and Z tilts flip sign, Y yaw does not
+					// root carries screen-space pan; outer is the rotation pivot at floor center;
+					// content carries the lift (translateZ) + scale + geometry.
 					outer.rotation.set(-view.rx * D, view.ry * D, -view.rz * D, 'XZY');
-					outer.position.set(0, 0, -15 * vminPx()).applyEuler(outer.rotation);
-					content.position.set(view.panX, -view.panY, 0);
+					content.position.set(0, 0, -15 * vminPx());
 					content.scale.setScalar(pxPerUnit() * view.scale);
+					root.position.set(view.panX, -view.panY, 0);
 				}
 				function layout() {
 					var r = mainEl.getBoundingClientRect();
@@ -598,7 +602,7 @@
 					var gid = g.getAttribute('id')||'';
 					var mm = gid.match(/^_(\d+)\./);
 					if (!mm) return;
-					var fills = g.querySelectorAll('path.cls-7, rect.cls-7, polygon.cls-7');
+					var fills = g.querySelectorAll('path.cls-6, rect.cls-6, polygon.cls-6');
 					fills.forEach(function(shape) {
 						var tag = (shape.tagName||'path').toLowerCase();
 						var pts = [];
@@ -998,7 +1002,7 @@
 		var svg = lgLevel.querySelector('svg');
 		var deptRoot = svg && svg.querySelector('#deparment_space');
 		if (!svg || !deptRoot) return;
-		var fills = deptRoot.querySelectorAll('path.cls-7, rect.cls-7, polygon.cls-7');
+		var fills = deptRoot.querySelectorAll('path.cls-6, rect.cls-6, polygon.cls-6');
 		if (!fills.length) return;
 		var NS = 'http://www.w3.org/2000/svg';
 		var vb = svg.getAttribute('viewBox') || '0 0 963.64 1169.09';
@@ -1057,7 +1061,7 @@
 		try {
 			var NS = 'http://www.w3.org/2000/svg';
 			var vb = vbAttr || svg.getAttribute('viewBox') || '0 0 963.64 1169.09';
-			var fills = deptRoot.querySelectorAll('path.cls-7, rect.cls-7, polygon.cls-7');
+			var fills = deptRoot.querySelectorAll('path.cls-6, rect.cls-6, polygon.cls-6');
 			if (!fills.length) return;
 			var wrap = document.createElement('div');
 			wrap.className = 'dept-extrude-real-wrap';

@@ -2,6 +2,22 @@
 
 Experiment: indoor 3D map for SASMEC @IIUM. Branch `beta`. Plan lives in `PLAN.md`; this file is the session log.
 
+## Checkpoint 26 — 2026-12-12 (Indoor3D revived: Three.js, flat default, user-toggleable)
+
+**Headspace:** Owner approved reviving Indoor3D after the real-device v108–v110 check passed. "Using Three.js yes; default flat SVG; user can toggle." We applied the two traced fixes plus made indoor3d a first-class persisted toggle option. Verified in-browser: default flat, toggle → indoor3d renders 13 meshes + 13 pins, no console errors, toggle persists to localStorage, toggle back to flat works.
+
+**Changes (v111):**
+- `main.js`: `cls-7` → `cls-6` (4 sites) — departments now render.
+- `main.js`: pivot restructure — added `root` group (screen-space pan), `outer` = rotation pivot at floor center (no `applyEuler` on position), `content` = lift+scale+geometry; `applyView()` rewritten.
+- `main.js`: toggle defaults — overall default `fake` → `flat`; 3D fallback `fake` → `indoor3d`; indoor3d now persisted to `sasmec-extrusion` (was removed); stored-pref restore includes indoor3d.
+- `index.html` / `debug.js`: cache-bust + APP_VERSION v110 → v111.
+
+**Still open (owner):**
+- Real-device visual check of the centered pivot on Android Chrome + desktop (browser can't verify rendering visually).
+- Facility markers (M10b) blocked on icons + floor inventory.
+- L2–L9 floor SVGs (8 remaining) — Indoor3D only shows G for now.
+- Pivot-walk decision still pending.
+
 ## Checkpoint 25 — 2026-12-08 (isolated WebGL 3D prototype, `exp/sasmec-3d-proto/`, parked)
 
 **Headspace:** After the Mappedin research, the owner asked "what if we implement that?" — i.e., move the SASMEC map to a real WebGL renderer. Rather than rewrite main code, we built a throwaway prototype in a sibling folder to find out whether the approach is viable and where the parked Indoor3D (M9p) actually broke. The answer: it's viable, and Indoor3D was broken in two specific, fixable ways. Prototype is parked (not merged); main code untouched.
