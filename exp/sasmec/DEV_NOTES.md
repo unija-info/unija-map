@@ -2,6 +2,29 @@
 
 Experiment: indoor 3D map for SASMEC @IIUM. Branch `beta`. Plan lives in `PLAN.md`; this file is the session log.
 
+## Checkpoint 30 — 2026-12-12 (Pathway + L5-L9 markers fixes, v114)
+
+**Headspace:** After wiring L5-L9 pins, two visual bugs remained: pathway invisible on LG/L1 and markers for L5-L9 sitting below the floor texture instead of on top of extruded blocks. Both were data-layer mismatches, not geometry.
+
+**Bug 1 — Pathway invisible (LG/L1):** Each floor SVG defines its own `.cls-N` colors, but `<style>` inside SVG is global. `L5.svg` defines `.cls-3, .cls-6 { fill: #9ddce0 }` (department blue) while `LG.svg` defines `.cls-3 { fill: #fff }` (pathway white). After inlining 5 SVGs, L5's style overrode LG's, turning LG/L1 pathway from white → blue → invisible on department blue. Fix: scope each SVG's `<style>` to its level (`.level--1 .cls-3`, `.level--6 .cls-3`, etc.) so colors stay isolated. Also fixed L1 `_8.` missing department (13 groups, 26 total pins) and L5-L9 legacy `4.xx` pins (56 removed, replaced with correct `L5-01` etc. inside `level__pins`).
+
+**Bug 2 — L5-L9 markers below floor (v114):** Pins for upper floors were projected at `z = bx.max.z` (extrusion depth only, ~42) without adding floor height `zU = (lvl-1)*5*vbW/96` (~250 for L5). So markers for L5-L9 appeared ~250 units below their departments. G (zU=0) was correct, hence LG/L1 looked fine. Fix: `pin local z = bx.max.z + pinZU` in `main.js` (line 510). Verified: `L5-01/02` at `200,324`/`454,409` on top of blocks, floor switching works, no console errors.
+
+**Changes (v114):**
+- `index.html`: scoped styles per level, replaced legacy pins, added 13 new pins for L5-L9 (2+3+3+3+2).
+- `main.js`: pin z fix, `deptFillClass()` already handles cls-6/cls-7, `mesh.position.z = zU` from v113.
+- `L1.svg`: re-inlined with `_8.` (13 groups).
+- Cache-bust v113 → v114.
+
+**Still open:**
+- Content details for L5-L9 (`content__item` with `L5-01` etc.) still missing — clicking those pins highlights block but shows no detail panel.
+- `seminar_room_` (L5/L9 third department) has a pin but no 3D extrusion (uses `cls-5`/`cls-3`, not department fill) — flat-only.
+- L2-L4 SVGs still need `#deparment_space`, facility markers (M10b), pivot-walk decision.
+
+## Checkpoint 29 — 2026-12-12 (L5-L9 wiring + L1 _8. fix, v113-v114 prep)
+
+**Headspace:** Interim wiring for L5-L9: added pins for L5-L9 (computed centroids from SVG), removed 56 legacy `4.xx` pins, fixed stray duplicates, scoped SVG styles. Interim state before pathway/marker z fixes.
+
 ## Checkpoint 28 — 2026-12-12 (Multi-floor Indoor3D + class-agnostic renderer, v113)
 
 **Headspace:** Owner provided updated SVGs for G, L1, L5–L8 (shared), L9. Inlined all into index.html. Generalized Indoor3D to process every floor with `#deparment_space` (not just G), with per-floor viewBox scaling and center-aligned planes. Made the renderer class-agnostic (dynamically finds whichever `.cls-N` has `fill: #9ddce0`) because Illustrator re-exports shifted class numbers (G/L1/L9 use cls-7, L5-8 use cls-6). Verified G, L1, L5, L9 all render single-floor with no console errors.
