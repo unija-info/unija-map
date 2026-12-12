@@ -475,6 +475,9 @@
 							);
 							mesh.userData.gid = gid;
 							mesh.userData.lvl = fi;
+							// sit the extrusion on its floor plane (zU), not at the origin
+							var zU = (fi - 1) * 5 * vbW / 96;
+							mesh.position.z = zU;
 							content.add(mesh);
 							meshes.push(mesh);
 						}
