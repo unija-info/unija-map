@@ -2,6 +2,25 @@
 
 Experiment: indoor 3D map for SASMEC @IIUM. Branch `beta`. Plan lives in `PLAN.md`; this file is the session log.
 
+## Checkpoint 28 — 2026-12-12 (Multi-floor Indoor3D + class-agnostic renderer, v113)
+
+**Headspace:** Owner provided updated SVGs for G, L1, L5–L8 (shared), L9. Inlined all into index.html. Generalized Indoor3D to process every floor with `#deparment_space` (not just G), with per-floor viewBox scaling and center-aligned planes. Made the renderer class-agnostic (dynamically finds whichever `.cls-N` has `fill: #9ddce0`) because Illustrator re-exports shifted class numbers (G/L1/L9 use cls-7, L5-8 use cls-6). Verified G, L1, L5, L9 all render single-floor with no console errors.
+
+**Changes (v113):**
+- SVGs: inlined LG.svg→level--1, L1.svg→level--2, L5.svg→level--6/7/8/9, L9.svg→level--10.
+- `main.js`: `deptFillClass()` helper — parses SVG `<style>` to find the class with `fill: #9ddce0`. Used in initIndoor3D, initWebglExtrude, initDeptExtrude, initDeptExtrudeReal.
+- `main.js`: initIndoor3D dept extrusion looped over all `.level--N` with `#deparment_space` (G, L1, L5–L9). Per-floor viewBox scaling (`fScale = vbW / fvbW`). Meshes tagged with `userData.lvl`.
+- `main.js`: pins from all floors (`.level .pin[data-space]`), filtered by active floor in `frame()`.
+- `main.js`: floor planes center-aligned (`pl.position.set(0, 0, zU)`).
+- `main.js`: depthU 6→4.2 (70%).
+- `index.html` / `debug.js`: cache-bust + APP_VERSION v112 → v113.
+
+**Still open:**
+- Real-device visual check of multi-floor 3D.
+- L2–L4 SVGs still need `#deparment_space` to get 3D departments.
+- L1 missing `_8.` group (L1-08 has no 3D block — probably a corridor).
+- Facility markers (M10b), pivot-walk decision.
+
 ## Checkpoint 27 — 2026-12-12 (Indoor3D single-floor + lighting, v112)
 
 **Headspace:** After reviving Indoor3D, the owner reported it still looked like "stacked fake 3D" and only LG had 3D. Root cause: stale `sasmec-extrusion=real`/`fake` localStorage forced CSS 3D mode; plus Indoor3D stacked all 10 floor planes (layer cake) with high ambient (0.9) flattening shading. Fixed: one-time migration drops legacy prefs; Indoor3D now renders a single floor at a time (no stacking); ambient 0.45 / directional 0.9 / depth 6vmin for real volume. Verified in-browser: single plane visible, 13 pins, no errors, floor switching updates the plane.

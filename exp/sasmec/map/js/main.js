@@ -296,6 +296,19 @@
 	function i3dOpener(gid) {
 		return function(ev) { ev.preventDefault(); openContent(gid); };
 	}
+	// Find which CSS class in the SVG holds the department fill color (#9ddce0).
+	// Class numbers vary across Illustrator exports, so detect dynamically.
+	function deptFillClass(svg) {
+		var cls = 'cls-6'; // fallback
+		try {
+			var style = svg.querySelector('style');
+			if (style) {
+				var m = style.textContent.match(/\.cls-(\d+)\s*\{[^}]*fill:\s*#9ddce0/i);
+				if (m) cls = 'cls-' + m[1];
+			}
+		} catch (e) {}
+		return cls;
+	}
 	// indoor3d = the single renderer for ?extrusion=indoor3d.
 	// Floor: the SVG (minus depts) as one texture. Depts: one ExtrudeGeometry each.
 	// Pins: HTML buttons projected from 3D each frame. Camera: same rx/ry/rz/pan/scale as CSS.
@@ -328,7 +341,7 @@
 				// same units as the CSS stack: .levels is 96vmin wide, cap 3.6vmin, perspective 3500px
 				function vminPx() { return Math.min(window.innerWidth, window.innerHeight) / 100; }
 				function pxPerUnit() { return 96 * vminPx() / vbW; }
-				var depthU = 6 * vbW / 96;
+				var depthU = 4.2 * vbW / 96;
 				var renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
 				renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 				renderer.setClearColor(0x000000, 0);
@@ -400,7 +413,7 @@
 						pl.userData.lvl = lvl;
 						pl.userData.baseOpacity = opacity;
 						// top edge aligned with the G plate (same as the CSS levels: top-left aligned, 96vmin wide)
-						pl.position.set(0, vbH / 2 - ph / 2, zU);
+						pl.position.set(0, 0, zU); // center-aligned (v113)
 						// single-floor (v112): only G (level 1) visible initially; __updateI3dFloors refines on toggle
 						try {
 							var _activeInit = (isExpanded && selectedLevel) ? selectedLevel : 1;
@@ -427,29 +440,44 @@
 				};
 
 				// depts: one extruded mesh per shape; caps = group 0 (top), sides = group 1
+				// Generalized (v113): process ALL floors that have #deparment_space, not just G
 				var meshes = [], anchors = {}, pinEls = [];
-				var deptGroups = deptRoot.querySelectorAll('g[id^="_"]');
-				for (var gi = 0; gi < deptGroups.length; gi++) {
-					var mm = (deptGroups[gi].getAttribute('id') || '').match(/^_(\d+)\./);
-					if (!mm) continue;
-					var n = parseInt(mm[1], 10);
-					var gid = 'G-' + (n < 10 ? '0' + n : n);
-					var shapes = deptGroups[gi].querySelectorAll('path.cls-6, rect.cls-6, polygon.cls-6');
-					for (var si = 0; si < shapes.length; si++) {
-						var pts = shapePoints(shapes[si]);
-						if (pts.length < 3) continue;
-						var sh = new THREE.Shape();
-						for (var pi = 0; pi < pts.length; pi++) {
-							var sx = pts[pi][0] - vbW / 2, sy = -(pts[pi][1] - vbH / 2);
-							if (pi === 0) sh.moveTo(sx, sy); else sh.lineTo(sx, sy);
+				for (var fi = 1; fi <= 10; fi++) {
+					var floorLevel = document.querySelector('.level--' + fi);
+					if (!floorLevel) continue;
+					var floorSvg = floorLevel.querySelector('svg');
+					if (!floorSvg) continue;
+					var floorDeptRoot = floorSvg.querySelector('#deparment_space');
+					if (!floorDeptRoot) continue;
+					var floorVb = (floorSvg.viewBox && floorSvg.viewBox.baseVal && floorSvg.viewBox.baseVal.width) ? floorSvg.viewBox.baseVal : { width: vbW, height: vbH };
+					var fvbW = floorVb.width, fvbH = floorVb.height;
+					var fScale = vbW / fvbW; // scale floor coords to G's coordinate space
+					var floorCode = (fi === 1) ? 'G' : 'L' + (fi - 1);
+					var floorDcls = deptFillClass(floorSvg);
+					var floorDeptGroups = floorDeptRoot.querySelectorAll('g[id^="_"]');
+					for (var gi = 0; gi < floorDeptGroups.length; gi++) {
+						var mm = (floorDeptGroups[gi].getAttribute('id') || '').match(/^_(\d+)\./);
+						if (!mm) continue;
+						var n = parseInt(mm[1], 10);
+						var gid = floorCode + '-' + (n < 10 ? '0' + n : n);
+						var shapes = floorDeptGroups[gi].querySelectorAll('path.' + floorDcls + ', rect.' + floorDcls + ', polygon.' + floorDcls);
+						for (var si = 0; si < shapes.length; si++) {
+							var pts = shapePoints(shapes[si]);
+							if (pts.length < 3) continue;
+							var sh = new THREE.Shape();
+							for (var pi = 0; pi < pts.length; pi++) {
+								var sx = (pts[pi][0] - fvbW / 2) * fScale, sy = -(pts[pi][1] - fvbH / 2) * fScale;
+								if (pi === 0) sh.moveTo(sx, sy); else sh.lineTo(sx, sy);
+							}
+							var mesh = new THREE.Mesh(
+								new THREE.ExtrudeGeometry(sh, { depth: depthU, bevelEnabled: false }),
+								[new THREE.MeshLambertMaterial({ color: 0x9ddce0 }), new THREE.MeshLambertMaterial({ color: 0x1e5c61 })]
+							);
+							mesh.userData.gid = gid;
+							mesh.userData.lvl = fi;
+							content.add(mesh);
+							meshes.push(mesh);
 						}
-						var mesh = new THREE.Mesh(
-							new THREE.ExtrudeGeometry(sh, { depth: depthU, bevelEnabled: false }),
-							[new THREE.MeshLambertMaterial({ color: 0x9ddce0 }), new THREE.MeshLambertMaterial({ color: 0x1e5c61 })]
-						);
-						mesh.userData.gid = gid;
-						content.add(mesh);
-						meshes.push(mesh);
 					}
 				}
 				meshes.forEach(function(m) {
@@ -460,8 +488,8 @@
 				});
 
 
-				// pins: same G pins as the CSS stack, but HTML buttons placed by projection
-				var srcPins = document.querySelectorAll('.level--1 .pin[data-space]');
+				// pins: from all floors that have meshes, placed by projection
+				var srcPins = document.querySelectorAll('.level .pin[data-space]');
 				for (var pk = 0; pk < srcPins.length; pk++) {
 					var gidP = srcPins[pk].getAttribute('data-space');
 					var bx = anchors[gidP];
@@ -476,7 +504,7 @@
 					btn.innerHTML = '<span class="pin__icon">' + (icon ? icon.innerHTML : '') + '</span>';
 					btn.addEventListener('click', i3dOpener(gidP));
 					pinsHost.appendChild(btn);
-					pinEls.push({ el: btn, gid: gidP, local: new THREE.Vector3((bx.min.x + bx.max.x) / 2, (bx.min.y + bx.max.y) / 2, bx.max.z) });
+					pinEls.push({ el: btn, gid: gidP, lvl: FLOOR_TO_LEVEL[floorOfSasmecId(gidP)] || 1, local: new THREE.Vector3((bx.min.x + bx.max.x) / 2, (bx.min.y + bx.max.y) / 2, bx.max.z) });
 				}
 				try { updateI3dPins(); } catch (eI) {}
 
@@ -531,7 +559,10 @@
 					if (!document.body.classList.contains('indoor3d-depts')) return;
 					scene.updateMatrixWorld(true);
 					renderer.render(scene, camera);
+					var activeLvl = (isExpanded && selectedLevel) ? selectedLevel : 1;
 					pinEls.forEach(function(p) {
+						if (p.lvl !== activeLvl) { p.el.style.display = 'none'; return; }
+						p.el.style.display = '';
 						var v = p.local.clone().applyMatrix4(content.matrixWorld).project(camera);
 						p.el.style.left = ((v.x + 1) / 2 * W).toFixed(1) + 'px';
 						p.el.style.top = ((1 - v.y) / 2 * H).toFixed(1) + 'px';
@@ -612,7 +643,8 @@
 					var gid = g.getAttribute('id')||'';
 					var mm = gid.match(/^_(\d+)\./);
 					if (!mm) return;
-					var fills = g.querySelectorAll('path.cls-6, rect.cls-6, polygon.cls-6');
+					var wDcls = deptFillClass(svg);
+					var fills = g.querySelectorAll('path.' + wDcls + ', rect.' + wDcls + ', polygon.' + wDcls);
 					fills.forEach(function(shape) {
 						var tag = (shape.tagName||'path').toLowerCase();
 						var pts = [];
@@ -1012,7 +1044,8 @@
 		var svg = lgLevel.querySelector('svg');
 		var deptRoot = svg && svg.querySelector('#deparment_space');
 		if (!svg || !deptRoot) return;
-		var fills = deptRoot.querySelectorAll('path.cls-6, rect.cls-6, polygon.cls-6');
+		var dcls = deptFillClass(svg);
+		var fills = deptRoot.querySelectorAll('path.' + dcls + ', rect.' + dcls + ', polygon.' + dcls);
 		if (!fills.length) return;
 		var NS = 'http://www.w3.org/2000/svg';
 		var vb = svg.getAttribute('viewBox') || '0 0 963.64 1169.09';
@@ -1071,7 +1104,8 @@
 		try {
 			var NS = 'http://www.w3.org/2000/svg';
 			var vb = vbAttr || svg.getAttribute('viewBox') || '0 0 963.64 1169.09';
-			var fills = deptRoot.querySelectorAll('path.cls-6, rect.cls-6, polygon.cls-6');
+			var dcls = deptFillClass(svg);
+		var fills = deptRoot.querySelectorAll('path.' + dcls + ', rect.' + dcls + ', polygon.' + dcls);
 			if (!fills.length) return;
 			var wrap = document.createElement('div');
 			wrap.className = 'dept-extrude-real-wrap';
